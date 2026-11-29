@@ -30,7 +30,7 @@ API 层（Spring Boot 3.x Controller）
 | 层 | 职责 | 关键组件 |
 |---|---|---|
 | 展示层 | UI 交互与数据展示，只消费 API 响应 | 简历上传页、问卷页、岗位推荐页、投递看板、模拟面试页、面试登记页、面经页、档案看板 |
-| API 层 | 接收请求、参数校验（Bean Validation）、JWT 鉴权、统一响应体与错误码、限流 | 8 个 Controller，按 M1–M8 一一对应 |
+| API 层 | 接收请求、参数校验（Bean Validation）、学号请求头识别学生身份（MVP1 无登录态）、统一响应体与错误码、限流 | 8 个 Controller，按 M1–M8 一一对应 |
 | 服务层 | 核心业务规则：10MB 校验、画像计分、匹配排序、投递状态机与幂等、5 节点提醒计算、四维评分、看板聚合 | 8 个 Service；事务边界只在这一层 |
 | 数据层 | 持久化与增删改查，RDS 独立隔离，不与业务代码混部 | 8 个 Mapper + 只读视图 v_dashboard |
 
@@ -63,6 +63,7 @@ API 层（Spring Boot 3.x Controller）
 > 每个模块必须写全 5 要素：URL / 请求 / 成功响应 / 失败响应 / 错误码。
 > 只写成功不写失败的一律打回。
 > **通用约定（学号不存在）**：请求头携带的学号在 `student` 表查不到对应学生时，各模块统一返回 `404`，`code` 为 `"NOT_FOUND"`。理由有三：项目已有统一的 404 越权口径，不另开第二套；请求的目标资源（这个学生的数据）确实不存在；MVP1 无登录态，回 `401` 会让前端误判成登录过期而跳登录页。**不新增 `STUDENT_NOT_FOUND` 之类的业务码。**
+> **通用约定（学生身份）**：所有端点用请求头 `X-Student-Id: <学号>` 标识当前学生，不使用 `Authorization` 与 JWT —— MVP1 无登录态（`spec/mvp1-scope.md`「账号注册登录 = 否，MVP2」），没有 token 可解析。请求头缺省或空白时回落到占位学号 `demo-student`（`StudentIdentity.resolve`），保证各模块数据隔离有落点，因此本节各失败表的 `401` 在 MVP1 不触发。MVP2 接入账号体系后，由鉴权过滤器把该请求头换成 token 里的真实学生标识，各 Controller 的调用位置不变。
 ### 4.1 M1 简历上传与解析（主笔：贾小舒）
 
 > 依据 `spec/module-01-resume-parse.md`。M1 不调用 M2–M8 任何模块；只被 M2 读取「已确认」的档案。
@@ -83,7 +84,7 @@ API 层（Spring Boot 3.x Controller）
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`；`Content-Type: multipart/form-data`
+- Header：`X-Student-Id: <学号>`；`Content-Type: multipart/form-data`
 - Body：`file` 单文件；扩展名 ∈ {`pdf`, `doc`, `docx`}；实际文件类型须与扩展名一致；大小 ≤ `MAX_RESUME_SIZE = 10MB`
 
 **成功响应**：`201 Created`
@@ -204,7 +205,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **URL**：`GET /api/v1/resumes/current`
 
-**请求**：Header 带 JWT，无 body。
+**请求**：Header 带 `X-Student-Id`，无 body。
 
 **成功响应**：`200 OK`
 
@@ -234,7 +235,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **URL**：`GET /api/v1/holland/questions`
 
-**请求**：Header 带 JWT，无 body。
+**请求**：Header 带 `X-Student-Id`，无 body。
 
 **成功响应**：`200 OK`
 
@@ -287,7 +288,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **URL**：`POST /api/v1/holland/submissions`
 
-**请求**：Header 带 JWT，无 body（以服务端已保存作答为准，避免前端重复上传答案造成不一致）。
+**请求**：Header 带 `X-Student-Id`，无 body（以服务端已保存作答为准，避免前端重复上传答案造成不一致）。
 
 **成功响应**：`201 Created`
 
@@ -329,7 +330,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **URL**：`GET /api/v1/holland/profile`
 
-**请求**：Header 带 JWT，无 body。
+**请求**：Header 带 `X-Student-Id`，无 body。
 
 **成功响应**：`200 OK`
 
@@ -348,7 +349,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **URL**：`POST /api/v1/holland/profile/regenerate`
 
-**请求**：Header 带 JWT，无 body。用于简历更新并确认后重新生成（US-3）。
+**请求**：Header 带 `X-Student-Id`，无 body。用于简历更新并确认后重新生成（US-3）。
 
 **成功响应**：`200 OK`
 
@@ -380,7 +381,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **URL**: `GET /api/v1/jobs/recommendations`
 
-**请求**: Header 带 JWT，无 body。
+**请求**: Header 带 `X-Student-Id`，无 body。
 
 **成功响应**: `200 OK`
 
@@ -453,7 +454,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **URL**：`GET /api/v1/jobs/{jobId}/link`
 
-**请求**：Header 带 JWT，无 body。前端在点击卡片时调用，拿到 `sourceUrl` 后再打开新窗口。
+**请求**：Header 带 `X-Student-Id`，无 body。前端在点击卡片时调用，拿到 `sourceUrl` 后再打开新窗口。
 
 **成功响应**：`200 OK`
 
@@ -543,7 +544,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **URL**: `GET /api/v1/applications`
 
-**请求**: Header 带 JWT，无 body。
+**请求**: Header 带 `X-Student-Id`，无 body。
 
 **成功响应**: `200 OK`
 
@@ -597,7 +598,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body：
 
 ```json
@@ -644,7 +645,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body：
 
 ```json
@@ -695,7 +696,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body：无。以服务端已保存的全部作答记录为准，不重复上传答案。
 
 **成功响应**：`201 Created`
@@ -755,7 +756,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body：
 
 ```json
@@ -809,7 +810,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body（改期）：
 
 ```json
@@ -865,7 +866,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body：无。
 
 **成功响应**：`200 OK`
@@ -915,7 +916,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body：无。
 
 **成功响应**：`200 OK`
@@ -979,7 +980,7 @@ END:VCALENDAR
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Query：`position`、`direction`、`source`（筛选条件，均可空）；`page`（默认 1）、`pageSize`（默认 10，最大 100）
 
 **成功响应**：`200 OK`
@@ -1044,7 +1045,7 @@ END:VCALENDAR
 | 状态码 | 错误码 | 触发条件 | 数据影响 | 出处 |
 |---|---|---|---|---|
 | 400 | —（无业务码） | `pageSize > 100`、分页参数非法，或筛选参数格式错误 | 不查询、不写库 | API 层 Bean Validation；NFR-1 分页口径 |
-| 401 | —（无业务码） | 无 JWT 或 Token 失效 | 不返回列表数据 | API 层统一鉴权 |
+| 401 | —（无业务码） | MVP1 不返回此码（无登录态，缺省回落到 `demo-student`）；MVP2 接入账号体系后由鉴权层返回 | 不返回列表数据 | 通用约定 |
 
 > 本端点无 spec 业务错误码；空态与降级均在 200 内表达，不造 404。
 
@@ -1090,7 +1091,7 @@ END:VCALENDAR
 | 400 | —（无业务码） | 协议非 http/https，或解析后 IP 属环回 / 私有 / 链路本地 / 保留段，或重定向超过 1 次、跳转目标未过校验（SSRF） | 不发起请求、不写库、不产生记录 | 服务层 SSRF 统一校验；本节 SSRF 防护规则 |
 | 422 | —（无业务码） | `source` 来源字段缺失 | 拒绝入库并记录质量告警，不产生面经记录 | 边界行 3；AC-1 |
 | 422 | —（无业务码） | 请求携带面经正文（`content` / `body`）字段 | 一律拒绝，不存储正文 | NFR-4 |
-| 401 | —（无业务码） | 无 JWT 或 Token 失效 | 不写库 | API 层统一鉴权 |
+| 401 | —（无业务码） | MVP1 不返回此码（无登录态，缺省回落到 `demo-student`）；MVP2 接入账号体系后由鉴权层返回 | 不写库 | 通用约定 |
 
 > 两个 422 触发条件与数据影响不同，分别对应来源缺失与正文合规，不共用业务码（spec 未定义业务码，故均由服务层校验拒绝）。
 
@@ -1098,7 +1099,7 @@ END:VCALENDAR
 
 **URL**：`GET /api/v1/interview-notes/{noteId}/reachability`
 
-**请求**：Header 带 JWT，无 body。
+**请求**：Header 带 `X-Student-Id`，无 body。
 
 **成功响应**：`200 OK`
 
@@ -1137,7 +1138,7 @@ END:VCALENDAR
 |---|---|---|---|---|
 | 404 | —（无业务码） | `noteId` 指向不存在的记录 | 不写库 | API 层路径参数校验 |
 | 400 | —（无业务码） | 实时校验目标命中 SSRF 规则（非 http/https、内网或保留段 IP、重定向超限） | 不发起探测请求、不写库 | 服务层 SSRF 统一校验；本节 SSRF 防护规则 |
-| 401 | —（无业务码） | 无 JWT 或 Token 失效 | 不返回数据 | API 层统一鉴权 |
+| 401 | —（无业务码） | MVP1 不返回此码（无登录态，缺省回落到 `demo-student`）；MVP2 接入账号体系后由鉴权层返回 | 不返回数据 | 通用约定 |
 
 > 此处 404 针对「不存在的具体资源 ID」；列表筛选无匹配仍按 200 空数组处理，二者不冲突。
 
@@ -1162,7 +1163,7 @@ END:VCALENDAR
 
 **URL**：`GET /api/v1/dashboard`
 
-**请求**：Header 带 JWT，无 body。
+**请求**：Header 带 `X-Student-Id`，无 body。
 
 **成功响应**：`200 OK`
 
@@ -1195,7 +1196,7 @@ END:VCALENDAR
 | 状态码 | 错误码 | 触发条件 | 数据影响 | 出处 |
 |---|---|---|---|---|
 | 403 | `DASHBOARD_FORBIDDEN` | 访问不属于自己的看板地址 | 不返回任何他人数据 | AC-6；NFR-4；边界行 5 |
-| 401 | —（无业务码） | 无 JWT 或 Token 失效 | 不返回数据 | API 层统一鉴权 |
+| 401 | —（无业务码） | MVP1 不返回此码（无登录态，缺省回落到 `demo-student`）；MVP2 接入账号体系后由鉴权层返回 | 不返回数据 | 通用约定 |
 
 > 分区失败在 200 内以 `status = FAILED` 降级，不返回错误码；本端点唯一业务错误码为 `DASHBOARD_FORBIDDEN`。
 
@@ -1205,7 +1206,7 @@ END:VCALENDAR
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - 路径参数：`section` ∈ {`profile`, `applications`, `interviews`, `reviews`}
 
 **成功响应**：`200 OK`
@@ -1226,7 +1227,7 @@ END:VCALENDAR
 |---|---|---|---|---|
 | 400 | —（无业务码） | `section` 不在四个合法分区内 | 不查询、不写库 | API 层参数校验 |
 | 403 | `DASHBOARD_FORBIDDEN` | 越权访问他人分区 | 不返回他人数据 | AC-6；NFR-4；边界行 5 |
-| 401 | —（无业务码） | 无 JWT 或 Token 失效 | 不返回数据 | API 层统一鉴权 |
+| 401 | —（无业务码） | MVP1 不返回此码（无登录态，缺省回落到 `demo-student`）；MVP2 接入账号体系后由鉴权层返回 | 不返回数据 | 通用约定 |
 
 #### 4.8.3 写请求拒绝（只读约束）
 
@@ -1491,3 +1492,4 @@ M2 有 5 个端点：取题续答、单题保存、提交计分、读画像、�
 | 11.29 | M3 4.3.1 响应 `data` 由裸数组改为 `{items, status}`；新增 4.3.2 `GET /jobs/{jobId}/link` | AC-2 的降级标记 `PROFILE_SKILL_MISSING` 在裸数组里没有落点，AC-2 与 AC-5 无法区分（陈雪在 #155 评审判为阻塞）；AC-3 的点击校验在契约里没有端点，而代码已先实现（#155） | 贾小舒提请（第 10 周 Spec Owner），待 #110 主笔赵蔚复核 |
 | 11.29 | 第 4 章通用约定：请求头学号在 `student` 表查不到时统一返 `404` + `code = "NOT_FOUND"`，不新增业务码 | #154 当前抛 `IllegalStateException` 变 500，学生看到「服务器错误」；口径见 #161 | 贾小舒（第 10 周 Spec Owner） |
 | 11.29 | M5 无业务码时 `code` 回 HTTP 状态名；4.5.2 的 `PARTIAL` 口径扩到「有命中但篇幅过短」 | #156 实现与 4.5.2 字面不一致（极短但有命中时也标 `PARTIAL`），缺口在契约不在代码 | 贾小舒（第 10 周 Spec Owner） |
+| 11.30 | 第 4 章身份口径统一为 `X-Student-Id` 请求头，全部 26 处 `JWT` / `Authorization: Bearer` 表述一并改口 | 陈雪在 #163 评审判为阻塞：新增的通用约定写「MVP1 无登录态，回 401 会让前端误跳登录页」，而 4.3.2 等节仍写 JWT 鉴权，同一份文档两套口径。代码侧 `StudentIdentity` 一直读 `X-Student-Id`，缺省回落 `demo-student`，故失败表的 `401` 在 MVP1 不触发 | 贾小舒（第 10 周 Spec Owner） |
