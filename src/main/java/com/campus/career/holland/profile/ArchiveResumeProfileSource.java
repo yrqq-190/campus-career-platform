@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Component;
 
 /**
  * 用 M1 正式档案兑现 {@link ResumeProfileSource} 的适配器。
@@ -27,6 +29,8 @@ import java.util.stream.Collectors;
  * 这里再按 {@code status} 过滤一次，是为了防住「有人把 {@code PENDING_CONFIRM} 也写进正式档案表」
  * 这类将来才会出现的错误——画像一旦读到未确认内容，AC-2 的整条链路就失去意义。
  */
+@Component
+@Profile("!test")
 public class ArchiveResumeProfileSource implements ResumeProfileSource {
 
     private final ConfirmedResumeRepository archive;
