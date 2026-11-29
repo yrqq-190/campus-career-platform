@@ -4,9 +4,8 @@ import com.campus.career.common.ApiResponse;
 import com.campus.career.common.RequestIdFilter;
 import com.campus.career.common.StudentIdentity;
 import com.campus.career.job.dto.JobLinkView;
-import com.campus.career.job.dto.JobRecommendationItem;
+import com.campus.career.job.dto.JobRecommendationView;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * M3 岗位推荐的 API 层，对应 architecture 4.3.1 与 module-03 AC-1、AC-3。
+ * M3 岗位推荐的 API 层，对应 architecture 4.3.1 与 module-03 AC-1、AC-2、AC-3、AC-5。
  *
  * <p>推荐排序与技能匹配在服务层；本类只做学生身份解析与响应壳组装。
  */
@@ -29,12 +28,12 @@ public class JobRecommendationController {
         this.service = service;
     }
 
-    /** 获取推荐列表（AC-1、AC-3 的列表降级）。 */
+    /** 获取推荐列表（AC-1、AC-2、AC-3 的列表降级、AC-5）。 */
     @GetMapping("/recommendations")
-    public ResponseEntity<ApiResponse<List<JobRecommendationItem>>> recommendations(
+    public ResponseEntity<ApiResponse<JobRecommendationView>> recommendations(
             @RequestHeader(value = StudentIdentity.HEADER, required = false) String studentHeader,
             HttpServletRequest request) {
-        List<JobRecommendationItem> data = service.recommend(StudentIdentity.resolve(studentHeader));
+        JobRecommendationView data = service.recommend(StudentIdentity.resolve(studentHeader));
         return ResponseEntity.ok(ApiResponse.ok(requestId(request), data));
     }
 
