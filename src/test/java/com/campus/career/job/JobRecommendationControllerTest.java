@@ -21,8 +21,9 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * M3 岗位推荐的契约测试，覆盖 module-03 AC-1、AC-2、AC-3、AC-5。
  *
- * <p>成功响应的 {@code data} 是对象 {@code {items, skillMissing}}：
- * 空 {@code items} 不再单义，靠 {@code skillMissing} 区分「无技能标签」（AC-2）与「有技能但无匹配」（AC-5）。
+ * <p>成功响应的 {@code data} 是对象 {@code {items, status}}：
+ * 空 {@code items} 不再单义，靠 {@code status} 区分「无技能标签」（AC-2，值 {@code PROFILE_SKILL_MISSING}）
+ * 与「有技能但无匹配」（AC-5，{@code status} 不出现）。
  *
  * <p>AC-1：画像中的技能与岗位要求命中时，推荐理由必须写明命中的技能。
  * 文案格式取 architecture 4.3 的示例「命中技能：Vue、JavaScript」，多技能用顿号连接。
@@ -63,8 +64,8 @@ class JobRecommendationControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("OK"))
                 .andExpect(jsonPath("$.requestId").isNotEmpty())
-                // 有技能且命中岗位：items 非空，skillMissing 为 false
-                .andExpect(jsonPath("$.data.skillMissing").value(false))
+                // 有技能且命中岗位：items 非空，status 不出现
+                .andExpect(jsonPath("$.data.status").doesNotExist())
                 // 按 jobId 取卡片，不依赖列表排序
                 .andExpect(jsonPath("$.data.items[?(@.jobId == 'J001')].reason",
                         hasItem("命中技能：Java")))
@@ -108,8 +109,8 @@ class JobRecommendationControllerTest {
     }
 
     @Test
-    @DisplayName("AC-2：画像无技能标签时 skillMissing=true，items 为空数组")
-    void noSkillsMarksSkillMissing() throws Exception {
+    @DisplayName("AC-2：画像无技能标签时 status=PROFILE_SKILL_MISSING，items 为空数组")
+    void noSkillsMarksProfileSkillMissing() throws Exception {
         String student = "m3-ac2-no-skill";
         // 已确认档案存在但技能标签为空
         resumeSource.put(student, new ResumeSnapshot(List.of(), List.of(), List.of(), List.of()));
@@ -117,23 +118,23 @@ class JobRecommendationControllerTest {
         mockMvc.perform(get("/api/v1/jobs/recommendations").header(H, student))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("OK"))
-                .andExpect(jsonPath("$.data.skillMissing").value(true))
+                .andExpect(jsonPath("$.data.status").value("PROFILE_SKILL_MISSING"))
                 .andExpect(jsonPath("$.data.items").isArray())
                 .andExpect(jsonPath("$.data.items").isEmpty());
     }
 
     @Test
-    @DisplayName("AC-2：完全没有档案时同样视为无技能标签，skillMissing=true")
-    void noProfileMarksSkillMissing() throws Exception {
+    @DisplayName("AC-2：完全没有档案时同样视为无技能标签，status=PROFILE_SKILL_MISSING")
+    void noProfileMarksProfileSkillMissing() throws Exception {
         mockMvc.perform(get("/api/v1/jobs/recommendations").header(H, "m3-ac2-no-profile"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.skillMissing").value(true))
+                .andExpect(jsonPath("$.data.status").value("PROFILE_SKILL_MISSING"))
                 .andExpect(jsonPath("$.data.items").isEmpty());
     }
 
     @Test
-    @DisplayName("AC-5：有技能但未命中任何岗位时 skillMissing=false，items 为空数组")
-    void noMatchKeepsSkillMissingFalse() throws Exception {
+    @DisplayName("AC-5：有技能但未命中任何岗位时 status 为空，items 为空数组")
+    void noMatchKeepsStatusNull() throws Exception {
         String student = "m3-ac5-no-match";
         // Rust 不在任何演示岗位的要求里
         resumeSource.put(student, new ResumeSnapshot(List.of("Rust"), List.of(), List.of(), List.of()));
@@ -141,7 +142,7 @@ class JobRecommendationControllerTest {
         mockMvc.perform(get("/api/v1/jobs/recommendations").header(H, student))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("OK"))
-                .andExpect(jsonPath("$.data.skillMissing").value(false))
+                .andExpect(jsonPath("$.data.status").doesNotExist())
                 .andExpect(jsonPath("$.data.items").isArray())
                 .andExpect(jsonPath("$.data.items").isEmpty());
     }

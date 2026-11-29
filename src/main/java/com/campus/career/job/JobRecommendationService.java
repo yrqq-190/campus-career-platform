@@ -29,8 +29,9 @@ public class JobRecommendationService {
      * 生成推荐列表（AC-1、AC-2、AC-5）。
      *
      * <p>只返回至少命中一项要求技能的岗位，没有命中的岗位不出现。
-     * 空 {@code items} 有两种成因，靠 {@code skillMissing} 区分：
-     * 画像没有技能标签时置 true（AC-2 引导去补技能），有技能但没命中时为 false（AC-5 提示暂无匹配）。
+     * 空 {@code items} 有两种成因，靠 {@code status} 区分：
+     * 画像没有技能标签时给 {@code PROFILE_SKILL_MISSING}（AC-2 引导去补技能），
+     * 有技能但没命中时为 null（AC-5 提示暂无匹配）。
      * 排序按命中数降序、jobId 升序，保证同一份输入的结果稳定。
      */
     public JobRecommendationView recommend(String studentId) {
@@ -54,7 +55,8 @@ public class JobRecommendationService {
                 .map(matched -> toItem(matched.job(), matched.hits()))
                 .toList();
 
-        return new JobRecommendationView(items, skills.isEmpty());
+        return new JobRecommendationView(items,
+                skills.isEmpty() ? JobRecommendationView.PROFILE_SKILL_MISSING : null);
     }
 
     /**
