@@ -1,8 +1,16 @@
 name: m5-test
+
+# 触发说明：
+# 1. pull_request 事件只认「base 分支上已存在的 workflow 文件」。main 上还没有本文件时，
+#    本 PR 打开也不会触发它 —— 所以 push 指向本分支那段先留着，开发期靠它出证据。
+# 2. 本文件随 PR 进 main 之后，后续指向 main 的 PR 由 pull_request 接管，届时可删掉 push 段。
 on:
   push:
     branches: [feature/issue-114-m5-mock-session-impl]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
+
 jobs:
   test:
     runs-on: ubuntu-latest
