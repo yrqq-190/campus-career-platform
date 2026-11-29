@@ -66,6 +66,16 @@ public final class MockInterviewSession {
         return questions.size();
     }
 
+    /**
+     * 本次会话的全部题目，按会话内序号排列。
+     *
+     * <p>归档（AC-3）要按维度聚合分数，必须知道每道题的维度，所以这里要暴露整份列表；
+     * 返回不可变副本，避免调用方拿到内部 list 直接 add / 重排把会话状态改坏。
+     */
+    public List<MockQuestion> questions() {
+        return List.copyOf(questions);
+    }
+
     /** 按会话内序号取题；越界返回空，由 Service 决定映射成哪个状态码。 */
     public Optional<MockQuestion> question(int questionId) {
         return questions.stream().filter(q -> q.questionId() == questionId).findFirst();

@@ -1,11 +1,16 @@
 package com.campus.career.mock;
 
+import com.campus.career.mock.dto.ArchiveReportResponse;
 import com.campus.career.mock.dto.QuestionView;
 import com.campus.career.mock.dto.StartInterviewResponse;
 import com.campus.career.mock.dto.SubmitAnswerResponse;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.stereotype.Service;
@@ -27,6 +32,21 @@ public class MockInterviewService {
 
     private static final DateTimeFormatter SESSION_ID_TIME =
             DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
+
+    /** 报告的四维，顺序即响应里 dimensionScores 的键顺序（契约示例：专业知识→逻辑表达→项目经验→岗位匹配度）。 */
+    private static final String[] DIMENSIONS = {
+            MockAnswerScorer.DIMENSION_PROFESSIONAL,
+            MockAnswerScorer.DIMENSION_LOGIC,
+            MockAnswerScorer.DIMENSION_EXPERIENCE,
+            MockAnswerScorer.DIMENSION_MATCH
+    };
+
+    /** 各维度的改进建议，避免只会说「偏低」而说不出怎么改。 */
+    private static final Map<String, String> ADVICE = Map.of(
+            MockAnswerScorer.DIMENSION_PROFESSIONAL, "建议补充基础概念与原理性回答。",
+            MockAnswerScorer.DIMENSION_LOGIC, "建议用 STAR 结构组织回答。",
+            MockAnswerScorer.DIMENSION_EXPERIENCE, "建议按「背景-动作-结果」讲清一个完整项目。",
+            MockAnswerScorer.DIMENSION_MATCH, "建议结合 JD 关键词说明自身匹配点。");
 
     private final MockInterviewRepository repository;
     private final MockQuestionBank questionBank;
@@ -93,6 +113,95 @@ public class MockInterviewService {
         return new SubmitAnswerResponse(questionId, score.score(), score.scoreStatus(),
                 score.feedback(), next.isPresent(),
                 next.map(QuestionView::of).orElse(null));
+    }
+
+    /**
+     * 生成并归档最终报告（4.5.3、AC-3）。
+     *
+     * <p>判定顺序：会话存在 → 归属 → 是否已取消 → 是否答完 → 聚合。前三步不过都不写数据，
+     * 第四步不过也不写归档（4.5.3 失败表要求「不写归档」并回未答题目列表）。
+     *
+     * <p><b>幂等</b>：{@link MockInterviewSession#moveTo} 只允许从 IN_PROGRESS 迁移，
+     * 重复归档首次之后返回 false，但报告仍按现有作答重新聚合返回同一份结果。
+     * 这样前端重试或用户刷新重放请求都不会报错，也不会产生第二份归档。
+     *
+     * <p><b>缺项口径</b>：某维度一道题都没作答时该维度记 0，并在 summary 里点名，
+     * 与 AC-5「某维度未作答或关键词完全未命中记 0 分」一致。
+     */
+    public ArchiveReportResponse report(String studentId, String sessionId) {
+        MockInterviewSession session = repository.find(sessionId)
+                .orElseThrow(MockInterviewException::sessionNotFound);
+        if (!session.studentId().equals(studentId)) {
+            throw MockInterviewException.sessionNotFound();
+        }
+        if (MockInterviewSession.STATUS_CANCELLED.equals(session.status())) {
+            throw MockInterviewException.sessionNotAnswerable();
+        }
+
+        List<Integer> unanswered = session.questions().stream()
+                .filter(question -> session.findAnswer(question.questionId()).isEmpty())
+                .map(MockQuestion::questionId)
+                .toList();
+        if (!unanswered.isEmpty()) {
+            throw new MockInterviewIncompleteException(unanswered);
+        }
+
+        Map<String, Integer> dimensionScores = aggregate(session);
+        int totalScore = (int) Math.round(
+                dimensionScores.values().stream().mapToInt(Integer::intValue).average().orElse(0));
+        String summary = summarize(dimensionScores, session);
+
+        session.moveTo(MockInterviewSession.STATUS_ARCHIVED);
+        repository.save(session);
+
+        return new ArchiveReportResponse(session.sessionId(), session.status(), totalScore,
+                dimensionScores, summary, OffsetDateTime.now());
+    }
+
+    /** 四维分数：同维度各题得分取平均，四舍五入；该维度无作答记 0。 */
+    private Map<String, Integer> aggregate(MockInterviewSession session) {
+        Map<String, List<Integer>> byDimension = new LinkedHashMap<>();
+        for (String dimension : DIMENSIONS) {
+            byDimension.put(dimension, new ArrayList<>());
+        }
+        for (MockQuestion question : session.questions()) {
+            session.findAnswer(question.questionId())
+                    .ifPresent(answer -> byDimension
+                            .computeIfAbsent(question.dimension(), key -> new ArrayList<>())
+                            .add(answer.score()));
+        }
+        Map<String, Integer> result = new LinkedHashMap<>();
+        for (String dimension : DIMENSIONS) {
+            List<Integer> scores = byDimension.getOrDefault(dimension, List.of());
+            int value = scores.isEmpty() ? 0
+                    : (int) Math.round(scores.stream().mapToInt(Integer::intValue).average().orElse(0));
+            result.put(dimension, value);
+        }
+        return result;
+    }
+
+    /**
+     * 评价文案：优先点名缺项维度，否则点名最低维度并给一条改进建议。
+     *
+     * <p>契约示例正是「逻辑表达维度偏弱，建议用 STAR 结构组织回答」，所以文案结构固定为
+     * 「某维度 + 偏弱/未作答 + 建议」，不去堆总分结论——总分已经由 totalScore 表达。
+     */
+    private String summarize(Map<String, Integer> dimensionScores, MockInterviewSession session) {
+        for (String dimension : DIMENSIONS) {
+            boolean answered = session.questions().stream()
+                    .filter(question -> dimension.equals(question.dimension()))
+                    .anyMatch(question -> session.findAnswer(question.questionId()).isPresent());
+            if (!answered) {
+                return dimension + "维度未作答，该维度能力有待提升。";
+            }
+        }
+        String weakest = DIMENSIONS[0];
+        for (String dimension : DIMENSIONS) {
+            if (dimensionScores.get(dimension) < dimensionScores.get(weakest)) {
+                weakest = dimension;
+            }
+        }
+        return weakest + "维度相对偏弱，" + ADVICE.getOrDefault(weakest, "建议针对该维度多做练习。");
     }
 
     private String nextSessionId() {

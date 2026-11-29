@@ -2,11 +2,13 @@ package com.campus.career.mock;
 
 import com.campus.career.common.ApiResponse;
 import com.campus.career.common.RequestIdFilter;
+import com.campus.career.mock.dto.MockReportIncompleteResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -37,6 +39,22 @@ public class MockExceptionAdvice {
                 ex.code(), ex.httpStatus().value(), request.getRequestURI());
         return ResponseEntity.status(ex.httpStatus())
                 .body(new ApiResponse<>(ex.code(), ex.getMessage(), requestId(request), null));
+    }
+
+    /**
+     * 还有题没答就来归档（4.5.3 失败表 409）。
+     *
+     * <p>响应体比通用失败体多一个 {@code missing} 数组，形状对齐 M2 的 {@code QuizIncompleteResponse}；
+     * 题号不能只写在 message 里，前端要靠它跳回未答的题。
+     */
+    @ExceptionHandler(MockInterviewIncompleteException.class)
+    public ResponseEntity<MockReportIncompleteResponse> handleIncomplete(
+            MockInterviewIncompleteException ex, HttpServletRequest request) {
+        log.warn("归档被拦截：仍有未作答题目 uri={} missing={}",
+                request.getRequestURI(), ex.missingQuestionIds());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new MockReportIncompleteResponse("CONFLICT", ex.getMessage(),
+                        requestId(request), ex.missingQuestionIds()));
     }
 
     private String requestId(HttpServletRequest request) {

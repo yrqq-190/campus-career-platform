@@ -3,6 +3,7 @@ package com.campus.career.mock;
 import com.campus.career.common.ApiResponse;
 import com.campus.career.common.RequestIdFilter;
 import com.campus.career.common.StudentIdentity;
+import com.campus.career.mock.dto.ArchiveReportResponse;
 import com.campus.career.mock.dto.StartInterviewRequest;
 import com.campus.career.mock.dto.StartInterviewResponse;
 import com.campus.career.mock.dto.SubmitAnswerRequest;
@@ -19,11 +20,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * M5 的 API 层，对应 docs/architecture.md 4.5.1 与 4.5.2。
+ * M5 的 API 层，对应 docs/architecture.md 4.5.1、4.5.2 与 4.5.3。
  *
- * <p>本 PR 只实现端点 1、2（AC-1、AC-2、AC-4、AC-5）。端点 3
- * {@code POST /api/v1/mock-interviews/{sessionId}/report} 属 AC-3 的归档任务，
- * 归档幂等口径要与 M8 看板对齐后单独提交，不在本次范围。
+ * <p>三个端点：开始面试、单题作答评分、生成并归档报告（AC-1/2/3/4/5 全覆盖）。
  *
  * <p>学生身份由 {@link StudentIdentity} 统一解析（MVP1 无登录，见该类的说明）。
  */
@@ -59,6 +58,22 @@ public class MockInterviewController {
         SubmitAnswerResponse body = service.answer(StudentIdentity.resolve(studentHeader),
                 sessionId, payload.questionId(), payload.answerText());
         return ResponseEntity.ok(ApiResponse.ok(requestId(request), body));
+    }
+
+    /**
+     * 生成并归档最终报告（4.5.3、AC-3）。
+     *
+     * <p>返回 201 而不是 200：归档会新建一份报告记录（对应 {@code mock_interview_report} 一行），
+     * 是创建语义。重复调用返回同一份报告，不新建第二份。
+     */
+    @PostMapping("/{sessionId}/report")
+    public ResponseEntity<ApiResponse<ArchiveReportResponse>> report(
+            @PathVariable String sessionId,
+            @RequestHeader(value = StudentIdentity.HEADER, required = false) String studentHeader,
+            HttpServletRequest request) {
+        ArchiveReportResponse body = service.report(StudentIdentity.resolve(studentHeader), sessionId);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok(requestId(request), body));
     }
 
     private String requestId(HttpServletRequest request) {
