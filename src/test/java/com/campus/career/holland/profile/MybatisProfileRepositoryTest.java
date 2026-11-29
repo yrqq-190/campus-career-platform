@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.campus.career.common.StudentDirectory;
+import com.campus.career.common.StudentNotFoundException;
 import com.campus.career.holland.HollandDimension;
 import com.campus.career.holland.profile.dto.DirectionView;
 import com.campus.career.holland.profile.dto.ProfileView;
@@ -143,13 +144,23 @@ class MybatisProfileRepositoryTest {
     }
 
     @Test
-    @DisplayName("replace：学号在 student 表里查不到时报错，不静默兜底")
+    @DisplayName("replace：学号在 student 表里查不到时抛 StudentNotFoundException，不静默兜底")
     void unknownStudentFails() {
         when(directory.findInternalId(EXTERNAL_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> repository.replace(EXTERNAL_ID, profileWithGaps(), onlyR()))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("没有对应学号");
+                .isInstanceOf(StudentNotFoundException.class)
+                .hasMessageContaining("学生标识不存在");
+    }
+
+    @Test
+    @DisplayName("studentExists：学号在 student 表里能查到为 true，查不到为 false")
+    void studentExistsFollowsDirectory() {
+        when(directory.findInternalId(EXTERNAL_ID)).thenReturn(Optional.of(INTERNAL_ID));
+        when(directory.findInternalId("nobody")).thenReturn(Optional.empty());
+
+        assertThat(repository.studentExists(EXTERNAL_ID)).isTrue();
+        assertThat(repository.studentExists("nobody")).isFalse();
     }
 
     @Test

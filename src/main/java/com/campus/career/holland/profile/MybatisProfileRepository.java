@@ -1,6 +1,7 @@
 package com.campus.career.holland.profile;
 
 import com.campus.career.common.StudentDirectory;
+import com.campus.career.common.StudentNotFoundException;
 import com.campus.career.holland.HollandDimension;
 import com.campus.career.holland.profile.dto.DirectionView;
 import com.campus.career.holland.profile.dto.ProfileView;
@@ -70,11 +71,15 @@ public class MybatisProfileRepository implements ProfileRepository {
     }
 
     @Override
+    public boolean studentExists(String studentId) {
+        return studentDirectory.findInternalId(studentId).isPresent();
+    }
+
+    @Override
     public void replace(String studentId, ProfileView profile, Map<HollandDimension, Integer> scores) {
         long internalId = studentDirectory.findInternalId(studentId)
-                .orElseThrow(() -> new IllegalStateException(
-                        "学生标识 " + studentId + " 在 student 表里没有对应学号。"
-                                + "落库要求请求头的值就是 student_no，演示数据见 db/seed.sql"));
+                // 学号不在 student 表里：按 architecture 第 4 章通用约定回 404，不再兜成 500（#161）
+                .orElseThrow(() -> new StudentNotFoundException(studentId));
 
         Map<String, Object> row = new HashMap<>();
         row.put("studentId", internalId);
