@@ -15,7 +15,7 @@
 | DB 表 | 五表 | #151 新增 `holland_quiz_session` / `quiz_answer` / `mock_interview` / `mock_interview_answer` / `mock_interview_report`；`docs/db` 全库共 13 表 + `v_dashboard` 视图 | 达成 |
 | 前端可运行 | 可运行 | PR #164（Vite 6 + Vue 3.5 + TS + Element Plus）本地 lint/typecheck/build 全绿，待评审 | 部分（未合并） |
 | AC 验收表 + 演示脚本 | 两份 | `docs/acceptance/w10-acceptance.md`（PR #158，评审中）、`docs/demo/mvp1-demo.md`（PR #166） | 部分（均未合并） |
-| 看板 Review↔PR / Done 有证据 / Blocked 有卡点 | 三项 | Review 列卡片均挂对应 PR；Done 66 卡 = 66 个 closed issue，65/66 可追溯；Blocked 0（但 #154/#136 实为阻塞，见第四节） | 部分 |
+| 看板 Review↔PR / Done 有证据 / Blocked 有卡点 | 三项 | Review 列卡片均挂对应 PR；Done 列现为 **65** 张，而 closed issue 为 **66** 个——11-30 复查时发现 1 张落差（疑 #114 因 AC-3 未完成被移出 Done，待看板确认）；65 张里有 64 张可追溯、1 张弱证据（#26）；Blocked 0（但 #154/#136 实为阻塞，见第四节） | 部分 |
 
 ## 二、本周已合并的 10 个 PR
 
