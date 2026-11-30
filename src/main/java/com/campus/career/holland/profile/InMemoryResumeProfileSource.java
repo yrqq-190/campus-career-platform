@@ -3,6 +3,7 @@ package com.campus.career.holland.profile;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Component;
  * 因为「未确认不得作为画像输入」这条约束在 M1 侧就该守住，画像侧不重复建模。
  */
 @Component
+@Profile("test")
 public class InMemoryResumeProfileSource implements ResumeProfileSource {
 
     private final Map<String, ResumeSnapshot> confirmed = new ConcurrentHashMap<>();
