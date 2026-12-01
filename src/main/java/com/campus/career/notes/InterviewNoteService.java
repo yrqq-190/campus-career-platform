@@ -45,17 +45,29 @@ public class InterviewNoteService {
     }
 
     private boolean matches(InterviewNote note, String position, String direction, String source) {
-        if (notBlank(direction) && !note.direction().equalsIgnoreCase(direction.trim())) {
+        if (notBlank(direction) && !equalsIgnoreCaseNullable(note.direction(), direction)) {
             return false;
         }
-        if (notBlank(source) && !note.source().equals(source.trim())) {
+        if (notBlank(source) && !equalsNullable(note.source(), source)) {
             return false;
         }
-        if (notBlank(position)
-                && !note.position().toLowerCase().contains(position.trim().toLowerCase())) {
+        if (notBlank(position) && !containsIgnoreCaseNullable(note.position(), position)) {
             return false;
         }
         return true;
+    }
+
+    private boolean equalsIgnoreCaseNullable(String actual, String expected) {
+        return actual != null && actual.equalsIgnoreCase(expected.trim());
+    }
+
+    private boolean equalsNullable(String actual, String expected) {
+        return actual != null && actual.equals(expected.trim());
+    }
+
+    private boolean containsIgnoreCaseNullable(String actual, String expected) {
+        return actual != null
+                && actual.toLowerCase().contains(expected.trim().toLowerCase());
     }
 
     private boolean personalizationApplied(String studentId) {
