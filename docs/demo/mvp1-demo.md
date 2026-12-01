@@ -1,6 +1,6 @@
 # MVP1 演示脚本（第 10 周 D4）
 
-> 维护：颜睿卿 ｜ 更新：2026-11-29 ｜ 用途：D4 收口演示、第 11 周验收预演
+> 维护：颜睿卿 ｜ 更新：2026-12-01（同步 #155/#156/#169 合并后的 main）｜ 用途：D4 收口演示、第 11 周验收预演
 > 原则：只演示 main 上已经合并的端点；未合并的模块单独标注，不冒充已完成。
 
 ## 一、演示前 5 分钟准备
@@ -10,7 +10,8 @@
 2. **后端**：仓库根目录 `mvn -o spring-boot:run`（默认 `http://localhost:8080`）。
    健康检查：任一端点返回 `{"code":"OK", ...}` 即视为起来了。
 3. **前端**：`cd frontend && npm ci && npm run dev`（`http://127.0.0.1:5173`）。
-   当前前端只有工程骨架（Issue #143），业务页尚未实现，演示时以浏览器 + 接口调用为主。
+   请求走同源 `/api`，由 vite 代理转发到 8080（后端无 CORS，开代理避开预检）。
+   当前前端只有工程骨架（Issue #143 / PR #164），业务页尚未实现，演示时以浏览器 + 接口调用为主。
 4. **身份头**：所有请求带 `X-Student-Id: <seed 里的演示学号>`。
    前端骨架首页可把学号写入请求层，之后自动注入。
 5. **窗口**：左浏览器（前端骨架 + DevTools 的 Network）、右终端（curl）、第三屏看板。
@@ -69,15 +70,36 @@ curl -i -X POST http://localhost:8080/api/v1/holland/submissions \
   -H "X-Student-Id: <演示学号>"
 ```
 
-### 第 4 段 · 面经列表与模拟面试（M7 / M5）
+### 第 4 段 · 岗位推荐 · 模拟面试 · 面经（M3 / M5 / M7，2.5 分钟）
 
-**当前状态：未合并，不演示实现，只演示证据。** #155（M3 推荐）、#156（M5 面试）仍在 open，
-main 上没有对应端点。这一段改为：
+**M3（#155 已合并）与 M5 三个端点（#156 `7dd278a8`、#169 `82a3f0b8`）都在 main 上，可直接演示；M7 仍未开工，只讲缺口。**
 
-- 打开 PR #155 / #156，展示测试证据与 Agent 评审记录；
-- 说明合并后本节补三条命令：面经筛选（`source` / `direction`）、外链失效降级、
-  模拟面试开场与单题评分；
-- 不给"应该能跑"的承诺，避免演示时翻车。
+- **岗位推荐**：`GET /api/v1/jobs/recommendations`，带 `X-Student-Id`。
+  `data.items[]` 每项含 `reason`（命中技能）与 `demo` 标识；无技能画像时返回空态 + 降级标记，不是 500（AC-2）。
+- **外链兜底**：`GET /api/v1/jobs/{jobId}/link` 用一个失效 `jobId` → `404 JOB_LINK_INVALID`，不代表岗位不存在。
+- **模拟面试开场**：`POST /api/v1/mock-interviews`，body `{"jobId":...}`；JD 不足 50 字或岗位未投递 → `400 JD_REQUIRED`（AC-4）。
+  成功 `201`，`data.sessionId` + 首题（AC-1）。
+- **单题作答**：`POST /api/v1/mock-interviews/{sessionId}/answers` → `200`，四维评分（专业知识/逻辑表达/项目经验/岗位匹配度）。
+  极短回答 → `PARTIAL` + 低分；关键词零命中 → 该维度 0 分（AC-5，口径见 #159）。
+- **归档报告**：`POST /api/v1/mock-interviews/{sessionId}/report`，幂等，重复调用返回同一份报告（AC-3，`82a3f0b8`）。
+- **面经（M7）**：表结构已在 #151，实现未开 PR，不讲。
+
+**讲解词**：评分是纯规则、不走大模型，所以可复现、可单测；超时和零命中都只降分不报错。
+
+```bash
+curl -i -X POST http://localhost:8080/api/v1/mock-interviews \
+  -H "Content-Type: application/json" -H "X-Student-Id: <演示学号>" \
+  -d '{"jobId":"j_001","jd":"<至少 50 字的岗位描述>"}'
+
+curl -i -X POST http://localhost:8080/api/v1/mock-interviews/<sessionId>/answers \
+  -H "Content-Type: application/json" -H "X-Student-Id: <演示学号>" \
+  -d '{"questionId":1,"answer":"<一段 100 字左右的回答>"}'
+
+curl -i -X POST http://localhost:8080/api/v1/mock-interviews/<sessionId>/report \
+  -H "X-Student-Id: <演示学号>"
+```
+
+> 风险提示：第 4 段需要 `db/seed.sql` 里带 `job` 演示记录与已投递关系；没有种子数据时开场会先被 `JD_REQUIRED`/投递校验挡住，演示前必须先确认种子里有可投递岗位。
 
 ### 第 5 段 · 看板与评审闭环（1.5 分钟）
 
@@ -96,7 +118,7 @@ main 上没有对应端点。这一段改为：
 
 | 缺口 | 现状 | 影响 |
 |---|---|---|
-| 前端业务页 | 只有脚手架（Issue #143），无 M1/M2 页面 | 演示以接口 + DevTools 为主 |
-| M3 / M5 实现 | #155 / #156 open | 第 4 段只能讲证据，不能演示 |
-| M7 实现 | #108 未开工 | 面经列表无端点 |
-| 模拟面试建表 | #151 已合并，代码未接 | 表在、接口不在 |
+| 前端业务页 | 只有脚手架（PR #164 待评审），无 M1/M2 页面 | 演示以接口 + DevTools 为主 |
+| M7 面经 | #151 建表，实现未开 PR | 面经筛选、失效降级无法演示 |
+| M5 AC-6 草稿保留 | 依赖前端接入，后端已备 | 断网重连场景暂不演示 |
+| 演示种子数据 | `seed.sql` 是否含可投递岗位未核 | 第 4 段开场可能被校验拦住 |
