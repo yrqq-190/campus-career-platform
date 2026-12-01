@@ -8,6 +8,7 @@ import com.campus.career.holland.profile.InMemoryProfileRepository;
 import com.campus.career.holland.profile.dto.DirectionView;
 import com.campus.career.holland.profile.dto.ProfileView;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,7 +63,7 @@ class InterviewNoteListAC3Test {
         String student = "m7-ac3-withprofile";
         profiles.replace(student, new ProfileView(
                 List.of(new DirectionView("后端开发", "兴趣维度 R、I 支撑")),
-                List.of(), List.of(), List.of()));
+                List.of(), List.of(), List.of()), Map.of());
 
         mockMvc.perform(get(PATH).header(H, student))
                 .andExpect(status().isOk())
