@@ -2,6 +2,7 @@ package com.campus.career.holland.profile;
 
 import com.campus.career.common.BusinessException;
 import com.campus.career.common.ErrorCode;
+import com.campus.career.common.StudentNotFoundException;
 import com.campus.career.holland.HollandScorer;
 import com.campus.career.holland.QuizRepository;
 import com.campus.career.holland.profile.dto.ProfileView;
@@ -42,9 +43,29 @@ public class ProfileService {
         this.synthesizer = synthesizer;
     }
 
-    /** 读取当前画像；尚未生成时为空，由上层转成 {@code "data": null}（4.2.4，空态不是错误）。 */
+    /**
+     * 读取当前画像；尚未生成时为空，由上层转成 {@code "data": null}（4.2.4，空态不是错误）。
+     *
+     * <p>先判学号存在：{@code find} 返回空有两种成因，学号不存在应当 404，
+     * 学号存在但没生成画像才是 200 加 {@code data: null}。两种情形前端处理完全不同，
+     * 混成一个「空」会让前端把「学号填错」当成本地还没出结果。
+     *
+     * @throws StudentNotFoundException 请求头学号在 {@code student} 表查不到
+     */
     public Optional<ProfileView> current(String studentId) {
+        requireStudent(studentId);
         return profileRepository.find(studentId);
+    }
+
+    /**
+     * 校验学号在 {@code student} 表里存在，不存在就抛 {@link StudentNotFoundException}。
+     *
+     * <p>三条取数路径（读画像、重新生成、提交后生成）都以它开头，避免各写一遍。
+     */
+    private void requireStudent(String studentId) {
+        if (!profileRepository.studentExists(studentId)) {
+            throw new StudentNotFoundException(studentId);
+        }
     }
 
     /**
@@ -55,6 +76,8 @@ public class ProfileService {
      * 而本场景并不缺题，是根本没提交过，硬套会返回一个语义不对的空 {@code missing} 数组。
      */
     public ProfileView regenerate(String studentId) {
+        // 先判学号：学号不存在时「问卷没提交」是个误导性的 422，真实原因是查不到这个学生
+        requireStudent(studentId);
         if (!quizRepository.isSubmitted(studentId)) {
             throw new BusinessException(ErrorCode.QUIZ_INCOMPLETE,
                     "问卷尚未提交，无法生成画像");
@@ -84,7 +107,7 @@ public class ProfileService {
                 result,
                 resumeProfileSource.findConfirmed(studentId),
                 intentRepository.find(studentId));
-        profileRepository.replace(studentId, profile);
+        profileRepository.replace(studentId, profile, result.scores());
         return profile;
     }
 }

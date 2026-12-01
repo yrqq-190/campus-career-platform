@@ -25,7 +25,7 @@
 | 3 | M1 读取档案 | `GET /api/v1/resumes/current` · 无业务码（未建档返回 `data: null`，不返 404） | module-01 AC-2、AC-4 | 一致 |
 | 4 | M2 作答与提交 | `PUT /api/v1/holland/answers`（单题保存）· `POST /api/v1/holland/submissions`（提交计分）· 422 `QUIZ_INCOMPLETE` / 409 `QUIZ_DUPLICATE_SUBMIT` / 500 `SCORE_NOT_TRACEABLE` | module-02 AC-6、AC-7、AC-8 | 一致 |
 | 5 | M2 画像降级 | `GET /api/v1/holland/profile` · 200 + `PROFILE_SKILL_MISSING`（降级标记，不是错误码） | module-02 AC-5；边界表 | 一致 |
-| 6 | M3 岗位推荐 | `GET /api/v1/jobs/recommendations` · 404 `JOB_LINK_INVALID`；200 + `PROFILE_SKILL_MISSING`（降级标记，非错误码） | module-03 AC-2、AC-3 | 一致 |
+| 6 | M3 岗位推荐与外链 | `GET /api/v1/jobs/recommendations`（200，`data` 为 `{items, status}`，降级标记 `PROFILE_SKILL_MISSING` 不是错误码）· `GET /api/v1/jobs/{jobId}/link`（200 取跳转地址；404 `JOB_LINK_INVALID`） | module-03 AC-1～AC-5；FR-3 | 一致 |
 | 7 | M4 投递登记 | `POST /api/v1/applications` · `GET /api/v1/applications` · 409 `ALREADY_APPLIED` / 409 `INVALID_STATUS_TRANSITION` | module-04 AC-2、AC-3 | 一致 |
 | 8 | M5 模拟面试 | `POST /api/v1/mock-interviews` · `/{sessionId}/answers` · `/{sessionId}/report` · 400 `JD_REQUIRED`；超时 504 无业务码（NFR-1） | module-05 AC-4；边界表 | 一致 |
 | 9 | M6 面试提醒 | `POST /api/v1/interviews` · `PATCH /api/v1/interviews/{id}` · `GET /{id}/reminders` · `GET /{id}/calendar` · 无业务码；`REMINDER_SEND_FAILED` 为 200 内 lastError 字段 | module-06 AC-4、AC-6、AC-7、AC-9；FR-2 | 一致 |
