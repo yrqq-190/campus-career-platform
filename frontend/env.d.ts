@@ -1,13 +1,11 @@
 /// <reference types="vite/client" />
 
-declare module '*.vue' {
-  import type { DefineComponent } from 'vue'
-  const component: DefineComponent<Record<string, never>, Record<string, never>, unknown>
-  export default component
-}
+// 不声明 *.vue 通配模块：vue-tsc 能直接解析 SFC，
+// 留着会把自研组件的 props 收窄成 Record<string, never>，props 传错查不出来。
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE?: string
+  readonly VITE_API_PROXY_TARGET?: string
 }
 
 interface ImportMeta {

@@ -1,2 +1,3 @@
-export { default as http, request } from './http'
-export type { ApiEnvelope, ApiError } from '@/types/api'
+export { default as http, request, LONG_TIMEOUT_MS } from './http'
+export { ApiError, ApiErrorCode } from '@/types/api'
+export type { ApiEnvelope } from '@/types/api'
