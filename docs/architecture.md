@@ -30,7 +30,7 @@ API 层（Spring Boot 3.x Controller）
 | 层 | 职责 | 关键组件 |
 |---|---|---|
 | 展示层 | UI 交互与数据展示，只消费 API 响应 | 简历上传页、问卷页、岗位推荐页、投递看板、模拟面试页、面试登记页、面经页、档案看板 |
-| API 层 | 接收请求、参数校验（Bean Validation）、JWT 鉴权、统一响应体与错误码、限流 | 8 个 Controller，按 M1–M8 一一对应 |
+| API 层 | 接收请求、参数校验（Bean Validation）、学号请求头识别学生身份（MVP1 无登录态）、统一响应体与错误码、限流 | 8 个 Controller，按 M1–M8 一一对应 |
 | 服务层 | 核心业务规则：10MB 校验、画像计分、匹配排序、投递状态机与幂等、5 节点提醒计算、四维评分、看板聚合 | 8 个 Service；事务边界只在这一层 |
 | 数据层 | 持久化与增删改查，RDS 独立隔离，不与业务代码混部 | 8 个 Mapper + 只读视图 v_dashboard |
 
@@ -62,6 +62,8 @@ API 层（Spring Boot 3.x Controller）
 
 > 每个模块必须写全 5 要素：URL / 请求 / 成功响应 / 失败响应 / 错误码。
 > 只写成功不写失败的一律打回。
+> **通用约定（学号不存在）**：请求头携带的学号在 `student` 表查不到对应学生时，各模块统一返回 `404`，`code` 为 `"NOT_FOUND"`。理由有三：项目已有统一的 404 越权口径，不另开第二套；请求的目标资源（这个学生的数据）确实不存在；MVP1 无登录态，回 `401` 会让前端误判成登录过期而跳登录页。**不新增 `STUDENT_NOT_FOUND` 之类的业务码。**
+> **通用约定（学生身份）**：所有端点用请求头 `X-Student-Id: <学号>` 标识当前学生，不使用 `Authorization` 与 JWT —— MVP1 无登录态（`spec/mvp1-scope.md`「账号注册登录 = 否，MVP2」），没有 token 可解析。请求头缺省或空白时回落到占位学号 `demo-student`（`StudentIdentity.resolve`），保证各模块数据隔离有落点，因此本节各失败表的 `401` 在 MVP1 不触发。MVP2 接入账号体系后，由鉴权过滤器把该请求头换成 token 里的真实学生标识，各 Controller 的调用位置不变。
 ### 4.1 M1 简历上传与解析（主笔：贾小舒）
 
 > 依据 `spec/module-01-resume-parse.md`。M1 不调用 M2–M8 任何模块；只被 M2 读取「已确认」的档案。
@@ -82,7 +84,7 @@ API 层（Spring Boot 3.x Controller）
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`；`Content-Type: multipart/form-data`
+- Header：`X-Student-Id: <学号>`；`Content-Type: multipart/form-data`
 - Body：`file` 单文件；扩展名 ∈ {`pdf`, `doc`, `docx`}；实际文件类型须与扩展名一致；大小 ≤ `MAX_RESUME_SIZE = 10MB`
 
 **成功响应**：`201 Created`
@@ -203,7 +205,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **URL**：`GET /api/v1/resumes/current`
 
-**请求**：Header 带 JWT，无 body。
+**请求**：Header 带 `X-Student-Id`，无 body。
 
 **成功响应**：`200 OK`
 
@@ -234,7 +236,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **URL**：`GET /api/v1/holland/questions`
 
-**请求**：Header 带 JWT，无 body。
+**请求**：Header 带 `X-Student-Id`，无 body。
 
 **成功响应**：`200 OK`
 
@@ -289,7 +291,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **URL**：`POST /api/v1/holland/submissions`
 
-**请求**：Header 带 JWT，无 body（以服务端已保存作答为准，避免前端重复上传答案造成不一致）。
+**请求**：Header 带 `X-Student-Id`，无 body（以服务端已保存作答为准，避免前端重复上传答案造成不一致）。
 
 **成功响应**：`201 Created`
 
@@ -331,19 +333,26 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **URL**：`GET /api/v1/holland/profile`
 
-**请求**：Header 带 JWT，无 body。
+**请求**：Header 带 `X-Student-Id`，无 body。
 
 **成功响应**：`200 OK`
 
 一张画像整体返回（AC-3 保证同一时刻只有一份）；`skillGaps` 可能为 `PROFILE_SKILL_MISSING` 标记（AC-5）。尚未生成画像时返回 `"data": null`，空态不报错。
 
-**失败响应**：仅 401 鉴权失败，无业务失败分支。
+**失败响应**
+
+| 状态码 | 错误码 | 触发条件 | 数据影响 | 出处 |
+|---|---|---|---|---|
+| 404 | `NOT_FOUND` | 请求头学号在 `student` 表查不到对应学生 | 不返回数据 | 第 4 章通用约定 |
+| 401 | —（无业务码） | 未登录或 Token 失效 | 不返回数据 | 通用鉴权 |
+
+> 「尚未生成画像」不是失败：仍返 `200 OK` + `"data": null`；`404` 只用于**学号本身在 `student` 表不存在**，两者不要混。请求头未带学号（空值）按 `401` 处理。
 
 #### 4.2.5 重新生成画像
 
 **URL**：`POST /api/v1/holland/profile/regenerate`
 
-**请求**：Header 带 JWT，无 body。用于简历更新并确认后重新生成（US-3）。
+**请求**：Header 带 `X-Student-Id`，无 body。用于简历更新并确认后重新生成（US-3）。
 
 **成功响应**：`200 OK`
 
@@ -410,39 +419,125 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 | # | 方法 | URL | 用途 | 对应 spec |
 |---|---|---|---|---|
-| 1 | GET | `/api/v1/jobs/recommendations` | 获取岗位推荐列表 | AC-1、AC-2、AC-3 |
+| 1 | GET | `/api/v1/jobs/recommendations` | 获取岗位推荐列表 | AC-1、AC-2、AC-4、AC-5 |
+| 2 | GET | `/api/v1/jobs/{jobId}/link` | 点击卡片时取跳转地址并校验外链 | AC-3、FR-3 |
 
 #### 4.3.1 获取岗位推荐列表
 
 **URL**: `GET /api/v1/jobs/recommendations`
 
-**请求**: Header 带 JWT，无 body。
+**请求**: Header 带 `X-Student-Id`，无 body。
 
 **成功响应**: `200 OK`
 
 ```json
 {
   "code": "OK",
-  "data": [
-    {
-      "jobId": "J001",
-      "title": "前端开发实习生",
-      "reason": "命中技能：Vue、JavaScript",
-      "sourceUrl": "https://...",
-      "isDemo": false
-    }
-  ]
+  "requestId": "c6d4e3f2",
+  "data": {
+    "items": [
+      {
+        "jobId": "J001",
+        "title": "Java 后端开发实习生",
+        "reason": "命中技能：Java、SQL",
+        "sourceUrl": "https://example.com/jobs/J001",
+        "isDemo": true,
+        "linkStatus": "OK"
+      },
+      {
+        "jobId": "J003",
+        "title": "数据分析实习生",
+        "reason": "命中技能：Python",
+        "sourceUrl": "https://example.com/jobs/J003",
+        "isDemo": true,
+        "linkStatus": "INVALID",
+        "retryKeyword": "Python 数据分析 实习生"
+      }
+    ]
+  }
 }
 ```
 
-无画像无技能标签时，`data` 返回空数组 `[]`，同时以 200 状态返回降级标记 `PROFILE_SKILL_MISSING`（AC-2），不报错。
+`data` 是一个对象而不是裸数组，因为要同时承载列表与降级标记（AC-2 的 `PROFILE_SKILL_MISSING` 在裸数组里没有落点）。字段口径：
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `items` | 数组 | 岗位卡片列表，可为空数组，不会是 `null` |
+| `items[].jobId` | string | 岗位标识，目录内唯一 |
+| `items[].title` | string | 岗位名称，卡片标题 |
+| `items[].reason` | string | 推荐理由，固定格式「命中技能：A、B」，至少一项（AC-1） |
+| `items[].sourceUrl` | string | 外部招聘链接，本地不存点开的岗位正文（FR-3、FR-4） |
+| `items[].isDemo` | boolean | 演示数据标识，为 `true` 时卡片必须渲染「演示数据」（AC-4） |
+| `items[].linkStatus` | string | `OK` 或 `INVALID`，`INVALID` 时卡片标「失效来源」（AC-3） |
+| `items[].retryKeyword` | string | 仅 `linkStatus = INVALID` 时出现，供「按关键词重新检索」；可达时不输出该字段 |
+| `status` | string | 降级标记，正常时不出现；当前唯一取值 `PROFILE_SKILL_MISSING`（AC-2）。与 4.2.3 里 `skillGaps` 的写法同构，全项目只有这一种降级写法 |
+
+**排序**：按命中技能数降序，同数量按 `jobId` 升序，保证同一份输入的结果稳定可复现。
+
+**空态三分**（`items` 为空或降级时 `code` 仍为 `OK`、HTTP 仍为 200，都不是错误）
+
+| 情形 | `items` | `status` | 前端表现 | 出处 |
+|---|---|---|---|---|
+| 画像无技能标签，或还没有已确认档案 | `[]` | `PROFILE_SKILL_MISSING` | 空态【暂无匹配岗位，请完善技能标签】 | AC-2 |
+| 有技能标签但没有岗位命中 | `[]` | 字段不出现 | 空态【暂无匹配岗位】 | AC-5 |
+| 有命中 | 非空 | 字段不出现 | 正常渲染卡片 | AC-1 |
+
+> `data.status` 只管整份响应的降级，与 `items[].linkStatus`（单张卡片的外链状态）是两件事，不要混。
+
+> 「还没有已确认档案」与「档案无技能标签」对用户而言下一步都是去完善简历，所以共用同一个标记，不另开错误码。
 
 **失败响应**
 
 | 状态码 | 错误码 | 触发条件 | 数据影响 | 出处 |
 |---|---|---|---|---|
+| 404 | `NOT_FOUND` | 请求头学号在 `student` 表查不到对应学生 | 不返回数据 | 第 4 章通用约定 |
 | 401 | -（无业务码） | 未登录或 Token 失效 | 不返回数据 | 通用鉴权 |
-| 404 | `JOB_LINK_INVALID` | 岗位外链失效 | 不返回数据 | AC-3 |
+
+> 列表接口**不返回** `JOB_LINK_INVALID`：单个岗位外链失效只把该卡片的 `linkStatus` 置 `INVALID`，不拖垮整份列表。真正跳转前的校验在 4.3.2。
+
+#### 4.3.2 点击岗位外链
+
+**URL**：`GET /api/v1/jobs/{jobId}/link`
+
+**请求**：Header 带 `X-Student-Id`，无 body。前端在点击卡片时调用，拿到 `sourceUrl` 后再打开新窗口。
+
+**成功响应**：`200 OK`
+
+```json
+{
+  "code": "OK",
+  "requestId": "d7e5f4a3",
+  "data": {
+    "jobId": "J001",
+    "sourceUrl": "https://example.com/jobs/J001"
+  }
+}
+```
+
+只回传跳转所需的 `jobId` 与 `sourceUrl`，不返回岗位正文（FR-3），本地也不落岗位详情（FR-4）。
+
+**失败响应**
+
+| 状态码 | 错误码 | 触发条件 | 数据影响 | 出处 |
+|---|---|---|---|---|
+| 401 | -（无业务码） | 未登录或 Token 失效 | 不跳转 | 通用鉴权 |
+| 404 | `JOB_LINK_INVALID` | 外链已失效，或 `jobId` 在岗位目录中不存在 | 不跳转、不写库 | AC-3；边界表「外链失效」 |
+
+失败响应**不带 `data`**，重检信息放在顶层（与 4.2.3 `QUIZ_INCOMPLETE` 的 `missing` 同理）：
+
+```json
+{
+  "code": "JOB_LINK_INVALID",
+  "message": "该链接可能已失效，已为您按关键词重新检索",
+  "requestId": "d7e5f4a3",
+  "retryKeyword": "Python 数据分析 实习生",
+  "retryUrl": "https://www.zhipin.com/web/geek/job?query=Python%20%E6%95%B0%E6%8D%AE..."
+}
+```
+
+- `retryKeyword` 取岗位目录里该岗位预置的检索词；`retryUrl` 是该词做 URL 编码后的检索链接。
+- 岗位不存在与链接失效共用同一个码：两者都拿不到可跳转地址，且「岗位是否存在」不对学生暴露（沿用 404 越权口径）。
+- 列表里的 `linkStatus` 是生成列表时的快照，点击时以本端点返回为准。
 
 > **越界声明**：M3 不负责投递状态登记（属 M4），不负责抓取外链正文和全文检索（仅做跳转）。
 > 
@@ -494,7 +589,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **URL**: `GET /api/v1/applications`
 
-**请求**: Header 带 JWT，无 body。
+**请求**: Header 带 `X-Student-Id`，无 body。
 
 **成功响应**: `200 OK`
 
@@ -532,6 +627,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 > 依据 `spec/module-05-mock-interview.md`。错误码全部取自该 spec 的 AC-4 / AC-5 / AC-6 与「边界与异常」表，**不新增表中没有的码**。
 > 分层归属：接口超时、四维评分缺项判定、归档写入，均属**服务层**；JD 空值校验、路径参数格式属 **API 层参数校验**，不承载业务规则。
 > **错误码补充说明**：由于本模块严格遵守白名单（spec 边界表仅定义 `JD_REQUIRED`），下文失败响应表中的 `404`、`409`、`500`、`504` 均**无专属业务码**，属于**通用状态机与参数校验约束**。前端请通过 HTTP 状态码结合具体的 `触发条件` 提示语来区分。
+> **无业务码时 `code` 回什么**：统一回该 HTTP 状态名（`404` → `"NOT_FOUND"`、`409` → `"CONFLICT"`），**不往 `ErrorCode` 白名单里加码**。前端仍以 HTTP 状态码分支，`code` 只用于日志与测试断言。已实现的行在下表中直接写出实际取值，尚未实现的行仍记 `-`。
 
 **端点总览**
 
@@ -547,7 +643,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body：
 
 ```json
@@ -594,7 +690,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body：
 
 ```json
@@ -628,15 +724,15 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 }
 ```
 
-- `score` 为 0–100 整数；`scoreStatus` 取 `COMPLETE` 或 `PARTIAL`（某维度未命中时标 `PARTIAL`，对应 AC-5 / 边界表「评分维度缺项」）。
+- `score` 为 0–100 整数；`scoreStatus` 取 `COMPLETE` 或 `PARTIAL`。以下两种情况标 `PARTIAL`：某维度关键词完全未命中（对应 AC-5 / 边界表「评分维度缺项」，此时 `score` 为 0）；作答有命中但篇幅过短未达建议篇幅（对应边界表「回答极短/敷衍」，此时 `score` 按公式得低分，不判 0）。
 - `hasNextQuestion = false` 时，`nextQuestion` 为 `null`，前端可引导用户调用 4.5.3 生成报告。
 
 **失败响应**
 
 | 状态码 | 错误码 | 触发条件 | 数据影响 | 出处 |
 |---|---|---|---|---|
-| 404 | - | `sessionId` 不存在或不属于当前学生 | 不评分、不写库 | 通用鉴权约束（不暴露存在性） |
-| 409 | - | 会话已归档或已取消，仍尝试提交作答 | 不评分 | 通用鉴权约束（不暴露存在性） |
+| 404 | `NOT_FOUND` | `sessionId` 不存在或不属于当前学生 | 不评分、不写库 | 通用鉴权约束（不暴露存在性） |
+| 409 | `CONFLICT` | 会话已归档或已取消，仍尝试提交作答 | 不评分 | 通用鉴权约束（不暴露存在性） |
 | 504 | - | 评分接口请求超时（10 秒）且重试 1 次仍失败 | 作答草稿保留在前端 `localStorage` | 边界表「接口超时与重试」 |
 
 #### 4.5.3 生成并归档最终报告
@@ -645,7 +741,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body：无。以服务端已保存的全部作答记录为准，不重复上传答案。
 
 **成功响应**：`201 Created`
@@ -705,7 +801,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body：
 
 ```json
@@ -759,7 +855,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body（改期）：
 
 ```json
@@ -815,7 +911,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body：无。
 
 **成功响应**：`200 OK`
@@ -865,7 +961,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Body：无。
 
 **成功响应**：`200 OK`
@@ -929,7 +1025,7 @@ END:VCALENDAR
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - Query：`position`、`direction`、`source`（筛选条件，均可空）；`page`（默认 1）、`pageSize`（默认 10，最大 100）
 
 **成功响应**：`200 OK`
@@ -994,7 +1090,7 @@ END:VCALENDAR
 | 状态码 | 错误码 | 触发条件 | 数据影响 | 出处 |
 |---|---|---|---|---|
 | 400 | —（无业务码） | `pageSize > 100`、分页参数非法，或筛选参数格式错误 | 不查询、不写库 | API 层 Bean Validation；NFR-1 分页口径 |
-| 401 | —（无业务码） | 无 JWT 或 Token 失效 | 不返回列表数据 | API 层统一鉴权 |
+| 401 | —（无业务码） | MVP1 不返回此码（无登录态，缺省回落到 `demo-student`）；MVP2 接入账号体系后由鉴权层返回 | 不返回列表数据 | 通用约定 |
 
 > 本端点无 spec 业务错误码；空态与降级均在 200 内表达，不造 404。
 
@@ -1040,7 +1136,7 @@ END:VCALENDAR
 | 400 | —（无业务码） | 协议非 http/https，或解析后 IP 属环回 / 私有 / 链路本地 / 保留段，或重定向超过 1 次、跳转目标未过校验（SSRF） | 不发起请求、不写库、不产生记录 | 服务层 SSRF 统一校验；本节 SSRF 防护规则 |
 | 422 | —（无业务码） | `source` 来源字段缺失 | 拒绝入库并记录质量告警，不产生面经记录 | 边界行 3；AC-1 |
 | 422 | —（无业务码） | 请求携带面经正文（`content` / `body`）字段 | 一律拒绝，不存储正文 | NFR-4 |
-| 401 | —（无业务码） | 无 JWT 或 Token 失效 | 不写库 | API 层统一鉴权 |
+| 401 | —（无业务码） | MVP1 不返回此码（无登录态，缺省回落到 `demo-student`）；MVP2 接入账号体系后由鉴权层返回 | 不写库 | 通用约定 |
 
 > 两个 422 触发条件与数据影响不同，分别对应来源缺失与正文合规，不共用业务码（spec 未定义业务码，故均由服务层校验拒绝）。
 
@@ -1048,7 +1144,7 @@ END:VCALENDAR
 
 **URL**：`GET /api/v1/interview-notes/{noteId}/reachability`
 
-**请求**：Header 带 JWT，无 body。
+**请求**：Header 带 `X-Student-Id`，无 body。
 
 **成功响应**：`200 OK`
 
@@ -1087,7 +1183,7 @@ END:VCALENDAR
 |---|---|---|---|---|
 | 404 | —（无业务码） | `noteId` 指向不存在的记录 | 不写库 | API 层路径参数校验 |
 | 400 | —（无业务码） | 实时校验目标命中 SSRF 规则（非 http/https、内网或保留段 IP、重定向超限） | 不发起探测请求、不写库 | 服务层 SSRF 统一校验；本节 SSRF 防护规则 |
-| 401 | —（无业务码） | 无 JWT 或 Token 失效 | 不返回数据 | API 层统一鉴权 |
+| 401 | —（无业务码） | MVP1 不返回此码（无登录态，缺省回落到 `demo-student`）；MVP2 接入账号体系后由鉴权层返回 | 不返回数据 | 通用约定 |
 
 > 此处 404 针对「不存在的具体资源 ID」；列表筛选无匹配仍按 200 空数组处理，二者不冲突。
 
@@ -1112,7 +1208,7 @@ END:VCALENDAR
 
 **URL**：`GET /api/v1/dashboard`
 
-**请求**：Header 带 JWT，无 body。
+**请求**：Header 带 `X-Student-Id`，无 body。
 
 **成功响应**：`200 OK`
 
@@ -1145,7 +1241,7 @@ END:VCALENDAR
 | 状态码 | 错误码 | 触发条件 | 数据影响 | 出处 |
 |---|---|---|---|---|
 | 403 | `DASHBOARD_FORBIDDEN` | 访问不属于自己的看板地址 | 不返回任何他人数据 | AC-6；NFR-4；边界行 5 |
-| 401 | —（无业务码） | 无 JWT 或 Token 失效 | 不返回数据 | API 层统一鉴权 |
+| 401 | —（无业务码） | MVP1 不返回此码（无登录态，缺省回落到 `demo-student`）；MVP2 接入账号体系后由鉴权层返回 | 不返回数据 | 通用约定 |
 
 > 分区失败在 200 内以 `status = FAILED` 降级，不返回错误码；本端点唯一业务错误码为 `DASHBOARD_FORBIDDEN`。
 
@@ -1155,7 +1251,7 @@ END:VCALENDAR
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <学号>`
 - 路径参数：`section` ∈ {`profile`, `applications`, `interviews`, `reviews`}
 
 **成功响应**：`200 OK`
@@ -1176,7 +1272,7 @@ END:VCALENDAR
 |---|---|---|---|---|
 | 400 | —（无业务码） | `section` 不在四个合法分区内 | 不查询、不写库 | API 层参数校验 |
 | 403 | `DASHBOARD_FORBIDDEN` | 越权访问他人分区 | 不返回他人数据 | AC-6；NFR-4；边界行 5 |
-| 401 | —（无业务码） | 无 JWT 或 Token 失效 | 不返回数据 | API 层统一鉴权 |
+| 401 | —（无业务码） | MVP1 不返回此码（无登录态，缺省回落到 `demo-student`）；MVP2 接入账号体系后由鉴权层返回 | 不返回数据 | 通用约定 |
 
 #### 4.8.3 写请求拒绝（只读约束）
 
@@ -1264,20 +1360,20 @@ M2 有 6 个端点：取题续答、开新一轮、单题保存、提交计分�
 ### 5.3 M3 岗位推荐与外链
 
 **成功路径**
-1. 展示层请求推荐 → `GET /api/v1/jobs/recommendations`（已与 4.3 契约一致）
-2. 服务层读 `holland_profile` → 按六维匹配度排序，生成可解释推荐理由（命中的技能 / 方向标签）
-3. 返回岗位列表（含外链 + 「演示数据」标识）→ 展示层渲染卡片
-4. 点击卡片 → 跳转外部招聘链接，仅记录检索条件，不落岗位详情、不改投递状态
+1. 展示层请求推荐 → `GET /api/v1/jobs/recommendations`（4.3.1）
+2. 服务层读已确认档案的技能标签 → 按命中技能数匹配岗位，生成可解释推荐理由（命中的技能）
+3. 返回 `{ items, status }`（含外链、`linkStatus`、「演示数据」标识）→ 展示层渲染卡片
+4. 点击卡片 → `GET /api/v1/jobs/{jobId}/link`（4.3.2）拿到 `sourceUrl` → 新窗口跳转，只记录检索条件，不落岗位详情、不改投递状态
 
 **失败路径**
 
 | 情形 | 返回 | 数据影响 | 可否重试 |
 |---|---|---|---|
-| 画像字段完整但无技能标签 | 200 + `PROFILE_SKILL_MISSING` | 不渲染卡片，展示【暂无匹配岗位，请完善技能标签】空态 | 不是错误，补技能后重试 |
-| 无匹配岗位 | 200 + 空数组 | 不写库 | 空结果是正常态，不是错误 |
-| 外链已失效 | 404 `JOB_LINK_INVALID` | 卡片标「失效来源」，不改任何状态 | 按关键词重检 |
+| 画像无技能标签，或还没有已确认档案 | 200，`items` 为空且 `status = PROFILE_SKILL_MISSING` | 不渲染卡片，展示【暂无匹配岗位，请完善技能标签】空态 | 不是错误，补技能后重试 |
+| 无匹配岗位 | 200，`items` 为空且不带 `status` | 不写库 | 空结果是正常态，不是错误 |
+| 外链已失效 | 点击时 404 `JOB_LINK_INVALID`（列表里该卡片 `linkStatus = INVALID`） | 卡片标「失效来源」，不改任何状态 | 按 `retryKeyword` 重检 |
 
-> 三个码均取自 module-03 spec（AC-2 / AC-5 / AC-3），不新增 spec 之外的码。
+> 业务错误码只有 `JOB_LINK_INVALID` 一个，其余两条是 200 降级标记与空态，均取自 module-03 spec（AC-2 / AC-3 / AC-5），不新增 spec 之外的码。
 
 ### 5.4 M4 投递状态登记
 
@@ -1439,3 +1535,7 @@ M2 有 6 个端点：取题续答、开新一轮、单题保存、提交计分�
 | 11.15 | M6 提醒节点枚举映射表（nodeType 五枚举） | 4.6 契约与 5.6 数据流引用 D3/D1/H2_DEPARTURE/M30/POST_REVIEW，spec 原仅有中文语义无枚举值，补全后契约才可执行（N-12） | 卢果提请，陈雪登记 |
 | 11.15 | mvp1-scope 中 M6 依赖列由「M4、M5」改为「M4」 | 删 M6→M5 无依据边：module-06 FR-1 仅录公司名与岗位文本，不读 M5 面试数据；dependency.md 同步为 14 边（commit 300b016d） | 熊尚华提请，陈雪登记 |
 | 11.15 | M4 错误码统一为 ALREADY_APPLIED | 与 spec module-04 AC-2、ADR-001 决策一致；第 3 周任务分配表「冲突 3」中出现的 DUPLICATE_APPLICATION 为早期草案措辞，自 D2 起作废，全项目统一使用 ALREADY_APPLIED | 陈雪 |
+| 11.29 | M3 4.3.1 响应 `data` 由裸数组改为 `{items, status}`；新增 4.3.2 `GET /jobs/{jobId}/link` | AC-2 的降级标记 `PROFILE_SKILL_MISSING` 在裸数组里没有落点，AC-2 与 AC-5 无法区分（陈雪在 #155 评审判为阻塞）；AC-3 的点击校验在契约里没有端点，而代码已先实现（#155） | 贾小舒提请（第 10 周 Spec Owner），待 #110 主笔赵蔚复核 |
+| 11.29 | 第 4 章通用约定：请求头学号在 `student` 表查不到时统一返 `404` + `code = "NOT_FOUND"`，不新增业务码 | #154 当前抛 `IllegalStateException` 变 500，学生看到「服务器错误」；口径见 #161 | 贾小舒（第 10 周 Spec Owner） |
+| 11.29 | M5 无业务码时 `code` 回 HTTP 状态名；4.5.2 的 `PARTIAL` 口径扩到「有命中但篇幅过短」 | #156 实现与 4.5.2 字面不一致（极短但有命中时也标 `PARTIAL`），缺口在契约不在代码 | 贾小舒（第 10 周 Spec Owner） |
+| 11.30 | 第 4 章身份口径统一为 `X-Student-Id` 请求头，全部 26 处 `JWT` / `Authorization: Bearer` 表述一并改口 | 陈雪在 #163 评审判为阻塞：新增的通用约定写「MVP1 无登录态，回 401 会让前端误跳登录页」，而 4.3.2 等节仍写 JWT 鉴权，同一份文档两套口径。代码侧 `StudentIdentity` 一直读 `X-Student-Id`，缺省回落 `demo-student`，故失败表的 `401` 在 MVP1 不触发 | 贾小舒（第 10 周 Spec Owner） |
