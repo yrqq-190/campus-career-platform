@@ -5,11 +5,10 @@ const STORAGE_KEY = 'campus-career:student-id'
 
 /**
  * 演示期身份：后端用 X-Student-Id 头识别学生（见 docs/architecture.md 与 StudentIdentity）。
- * 正式登录接入后，这里替换为会话令牌，请求层不用改。
+ * 演示阶段后端没有鉴权，前端不持有 token；正式登录接入后再在此处补会话凭据。
  */
 export const useIdentityStore = defineStore('identity', () => {
   const studentId = ref<string>(window.localStorage.getItem(STORAGE_KEY) ?? '')
-  const token = ref<string>('')
 
   function setStudentId(value: string): void {
     studentId.value = value
@@ -20,9 +19,5 @@ export const useIdentityStore = defineStore('identity', () => {
     }
   }
 
-  function setToken(value: string): void {
-    token.value = value
-  }
-
-  return { studentId, token, setStudentId, setToken }
+  return { studentId, setStudentId }
 })

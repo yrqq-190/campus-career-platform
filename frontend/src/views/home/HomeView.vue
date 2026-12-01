@@ -55,8 +55,8 @@ function saveIdentity(): void {
       </div>
 
       <p class="hint">
-        写入后由 <code>src/api/http.ts</code> 的请求拦截器统一注入 <code>Authorization</code> 与
-        <code>X-Student-Id</code>；组件内不直接调用 axios。
+        写入后由 <code>src/api/http.ts</code> 的请求拦截器统一注入 <code>X-Student-Id</code>；
+        开发期 <code>/api</code> 由 vite 代理转发到后端（同源，无 CORS 预检），组件内不直接调用 axios。
       </p>
     </ElCard>
   </section>

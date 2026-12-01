@@ -5,7 +5,7 @@
 ## 环境
 
 - Node **≥ 20**（本机验证 22.23.2，npm 10.9.8）
-- 后端默认 `http://localhost:8080`，可用环境变量 `VITE_API_BASE` 覆盖
+- 后端默认 `http://localhost:8080`；开发期由 vite 的 `server.proxy` 把 `/api` 转发过去，可用 `VITE_API_PROXY_TARGET` 覆盖
 
 ## 命令
 
@@ -38,9 +38,10 @@ frontend/
 
 `src/api/http.ts` 是唯一请求出口：
 
-- `baseURL` 取 `VITE_API_BASE`，缺省 `http://localhost:8080`
-- 请求拦截器注入 `Authorization`（有 token 时）与 `X-Student-Id`（演示期身份头）
-- 响应拦截器解析 `{code, message, requestId, data}`，非 `OK` 一律转成 `ApiError`
+- `baseURL` 默认留空，请求走同源 `/api`，由 vite 代理转发（后端没配 CORS，避免预检）；部署到静态站点时用 `VITE_API_BASE` 指向完整后端地址
+- 超时默认 15s；上传/解析类接口传 `timeout: LONG_TIMEOUT_MS`（100s），保证后端最坏 90s 后才返 504 时前端不会先断
+- 请求拦截器只注入演示期身份头 `X-Student-Id`；演示阶段后端没有鉴权，前端不持有 token
+- 响应拦截器解析 `{code, message, requestId, data}`，非 `OK` 一律转成 `ApiError`；本地超时抛 `TIMEOUT`
 - 业务代码统一用 `request<T>({ url, method, data })`，拿到的是 `data`，不是整壳
 
 ## 演示期身份头
@@ -52,4 +53,4 @@ frontend/
 
 1. 后端按 `db/README.md` 建库并启动（默认 8080）。
 2. `npm run dev` 起前端，首页写入 `X-Student-Id`。
-3. 打开浏览器 DevTools → Network，确认每个请求都带 `X-Student-Id` 头、响应体是统一壳。
+3. 打开浏览器 DevTools → Network，确认请求走 `http://127.0.0.1:5173/api/...`（同源代理），带 `X-Student-Id` 头、响应体是统一壳。
