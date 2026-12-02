@@ -37,7 +37,7 @@
 | `pr-154.md` | #154 | M2 画像仓储落库（#142） | 贾小舒 | 陈雪 9 字段：**整改**（缺 `HollandProfileMapperSqlTest`，UPSERT 冲突分支与 JSON 列写入无真实 SQL 覆盖）→ 12-01 补齐后复查通过 |
 | `pr-155.md` | #155 | M3 岗位推荐列表实现 | 赵蔚 | 陈雪 APPROVED（M3 AC-1/AC-3 通过，评审中追加 AC-2 空态区分） |
 | `pr-156.md` | #156 | M5 开始面试与单题评分 | 卢果 | 颜睿卿复审：变更规模 / 结论 / 复查三处订正后 APPROVED（记录经 #157 归档） |
-| `pr-163.md` | #163 | M3/M5 契约对齐（学号 404、降级码） | 贾小舒 | 陈雪 11-30 COMMENT、赵蔚待审；记录留有两条待核，终态见第 3 节 |
+| `pr-163.md` | #163 | M3/M5 契约对齐（学号 404、降级码） | 贾小舒 | 陈雪 11-30 COMMENT、赵蔚 APPROVE；记录留有两条待核，终态见第 3 节（#163 已于 12-01 04:32Z 合并 `5d5a79e5`） |
 
 ## 3. 第 10 周 PR 终态（权威）
 
@@ -55,7 +55,8 @@
 | #135 | 文档（spec） | 已合并 `d6c38bba` | 502 校验失败不重试口径，由陈雪合并（UTC 11-24 16:02，本地 11-25 00:02） |
 | #140 | T2 / M1 | **已合并 `42c3a683`** | 7 文件 +592/−5；Agent 自检 `7196200330`（1 非阻塞）→ 熊尚华 APPROVED `6076908876` → 贾小舒 11-26 23:57 合并；分支未删，记录见 `pr-140.md` |
 | #145 | 文档（Agent 评审通道） | 已合并 `826f81ab` | `docs/agent-review.md` + `docs/ci/pr-structure-check.yml` 备查 |
-| #146 | CI | open，**CHANGES_REQUESTED** | 陈雪 11-30 03:57 那条实为 `COMMENTED`（不阻塞合并），另一条 Request changes 时间为 12-01 15:42Z（本地 12-02 00:42 KST）才构成阻塞；两处待改：分支正则缺 `ci`/`chore`、`PULL_REQUEST_TEMPLATE` 占位文字让「关联 Issue 与 AC」恒过。实测远端 16 条分支有 4 条被判红（含本 workflow 自己的分支） |
+| #146 | CI | 已合并 `28d27c31` | 分支正则补 `ci` / `chore`、结构检查改为按分节内容判定（不再让 `PULL_REQUEST_TEMPLATE` 占位恒过）；陈雪 12-01 15:42Z 提 CHANGES_REQUESTED，整改后复核通过，12-02 02:50:29Z 以 merge commit 合入 `b4cdfc18` |
+`ci`/`chore`、`PULL_REQUEST_TEMPLATE` 占位文字让「关联 Issue 与 AC」恒过。实测远端 16 条分支有 4 条被判红（含本 workflow 自己的分支） |
 | #147 | T1 · `interview_note` 补四列 | 已合并 `387fc886` | 3 文件 +28/−3；陈雪提交，`source / direction / next_probe_at / is_demo` 四列落库，闭合第 5 节原待办 |
 | #148 | 文档（CLAUDE.md + PR/评审模板） | 已合并 `ad8f371f` | 3 文件 +100/−3；`CLAUDE.md` 自此生效，模板含七项字段与九字段评审 |
 | #151 | DB · M2/M5 五张表 + seed | 已合并 `9a5e91c1` | 3 文件 +159/−1；`db/schema.sql`、`db/seed.sql`、`db/README.md` |
@@ -70,7 +71,7 @@
 | #164 | 前端骨架（#143） | 已合并 `e446d9b5` | 19 文件 +4242/−0；三条必改（`/api` 代理、超时 15 s/100 s、移除 `Authorization`）+ 三条建议落地，贾小舒 APPROVED（12-01 15:29Z / 15:40Z）；合并前 Issue #143 的 AC-2 已回写、PR 描述 AC 表按 Issue 原文 AC-1～AC-5 重列；用 merge commit 合入（12-01 16:14Z），Issue #143 随之关闭 |
 | #166 | 文档（D4 演示脚本 + 检查表） | 已合并 `99880f8f` | 4 文件；对应 #165，12-01 15:06Z 合并 |
 | #168 | 文档（本索引同步） | 本 PR | 关联 #167；订正 #113 / #146 / #121 三处并补 `pr-153/155/156/163` 四行 |
-| #173 | 文档（第 10 周收尾复盘） | open，1 条 APPROVED（赵蔚），第二评审人待补 | 对应 #172；1 文件；赵蔚（David66-1）12-01 15:32:31Z 已 APPROVED。另一位「时来运转转转」在 GitHub 上查无 `s11ppo1t4` 账号（`/users/s11ppo1t4` 返回 404），#173 上也没有该账号的 review 记录；除赵蔚外无人给出结论，这条仍差第二个人 |
+| #173 | 文档（第 10 周收尾复盘） | 已合并 `85978413` | 对应 #172；1 文件；赵蔚（David66-1）12-01 15:32:31Z、陈雪（xue408-ai）12-01 16:42:40Z 两条 APPROVED，评审人非提交人；合前按陈雪建议补了口径声明（`5324efd`，+71/−0）；12-02 02:17:45Z 以 merge commit 合入 |
 | #174 | 文档（补 `pr-155`/`pr-163` 记录） | 已合并 `2cddbb17` | 12-01 04:49Z 合并，2 文件 |
 | #176 | 文档（补 `pr-153` 记录） | 已合并 `ba09b7f3` | 12-01 04:50Z 合并，1 文件 |
 | #177 | M7 面经列表实现 | 已合并 `9d961315` | 11 文件；`db/schema.sql` 178–179 行 `position`/`direction` 可空，`matches()` 未判 note 侧空值导致带筛选参数 NPE→500（贾小舒复核确认）；`5ea92482` 补 `matches` 可空字段判空并加 null 记录用例，12-01 16:18Z 以 merge commit 合入 |
@@ -95,9 +96,9 @@
 ## 5. 待办
 
 - #177（M7 面经列表）已闭合：`5ea92482` 补 `matches()` 可空字段判空 + 一条 note 侧 null 记录用例，`9d961315` 合入。
-- #146（PR 结构自检 workflow）两处待改：分支正则补 `ci` 与 `chore`、`PULL_REQUEST_TEMPLATE` 占位文字不得让「关联 Issue 与 AC」恒过；改完由陈雪复核。PAT 缺 `workflow` scope，改 `.github/workflows/` 只能走 Web UI 或换 token。
+- #146（PR 结构自检 workflow）已闭合：`28d27c31` 分支正则补 `ci` / `chore`、结构检查改为按分节内容判定，12-02 02:50:29Z 合入 `b4cdfc18`。
 - #164（前端骨架）已闭合：AC-2 回写为只注入 `X-Student-Id`、dev 走 Vite proxy；PR 描述 AC 表按 Issue 原文 AC-1～AC-5 重列；`e446d9b5` 以 merge commit 合入，Issue #143 已关闭。后续前端业务页从 #144 起另开分支。
-- #173（第 10 周复盘）已有赵蔚（David66-1）一条 APPROVED（12-01 15:32:31Z），仍差第二个人一条结论；「时来运转转转」的 GitHub 账号在仓库里查不到（`/users/s11ppo1t4` 404），这条要么由本人用其真实账号补 review，要么在群里给出结论后由记录人登记。
+- #173（第 10 周复盘）已闭合：`85978413` 合入；陈雪（xue408-ai）12-01 16:42:40Z 补了第二条 APPROVED，评审人非提交人，pr-gate 第 17 行满足。「时来运转转转」无可用 GitHub 账号（`/users/s11ppo1t4` 404），不再等待。
 - #158 第三节 M2 AC-3 的证据仍写「#154 未合并」，实际 #154 已于 12-01 23:30 KST 以 `c1d8311b` 合入；下次改 `docs/acceptance/w10-acceptance.md` 时顺手订正，不单开 PR。
 - `interview_note` 四列已由 #147（`387fc886`）闭合，本条留档不再跟进。
 - #140 合并后「落库 PR」已由 #154（`c1d8311b`）承接，`InMemoryConfirmedResumeRepository` 的替换单独排。
