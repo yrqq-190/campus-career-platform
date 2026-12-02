@@ -25,17 +25,45 @@ jobs:
             const owner = context.repo.owner
             const repo = context.repo.repo
 
-            const hit = (re) => re.test(body)
+            // 取「## 标题」下的正文，直到下一个二级标题
+            const section = (title) => {
+              const m = body.match(new RegExp('^##\\s*' + title + '[^\\n]*$', 'm'))
+              if (!m) return ''
+              const rest = body.slice(m.index + m[0].length)
+              const next = rest.search(/^##\s/m)
+              return (next === -1 ? rest : rest.slice(0, next)).trim()
+            }
+
+            // 去标记、空白与标点，用于与模板占位原文逐字比对
+            const norm = (s) => s.replace(/[\s`*_#>．。、，,；;：:（）()「」【】—\-·]/g, '')
+
+            // 模板自带占位（归一化后）。作者填了内容就不相等，没填则相等。
+            const PLACEHOLDERS = [
+              '说明解决的问题和最终行为并链接相关Issue规格或架构决策',
+              '说明功能接口数据结构或文档的变化如涉及兼容性或配置变化写明处理方式',
+              '列出实际执行的命令复现步骤和结果未执行的验证应说明原因界面截图或样例应使用合成或脱敏数据',
+              'gitdiffstat输出白名单外文件无列出并说明',
+              '风险回滚方式',
+              '测试是否真跑改动范围是否收敛越界幻觉引用spec偏差',
+            ]
+            const filled = (title) => {
+              const t = norm(section(title))
+              return t.length >= 8 && !PLACEHOLDERS.includes(t)
+            }
+            // AI 使用说明按「- 字段：值」且值非空计数，模板的空字段不计数
+            const aiFilled = (section('AI 使用说明').match(/^[-*]\s*[^：\n]+[:：]\s*\S/gm) || []).length >= 3
+            // 准入自检按已勾选项计数
+            const checkedCount = (section('准入自检').match(/- \[x\]/gi) || []).length
 
             const checks = [
-              ['关联 Issue 与 AC', hit(/Issue[:：]\s*#?\d+/) && hit(/AC[:：]|AC-\d/), true],
-              ['变更摘要（改了什么 / 为什么改）', hit(/变更摘要|改了什么|变更说明/), true],
-              ['AI 使用说明（工具 + 人工修改点）', hit(/AI\s*使用说明|AI\s*三要素/) && hit(/工具|模型/), false],
-              ['测试证据（命令 + 结果）', hit(/测试证据|可复现命令/) && hit(/命令|npm|mvn|pytest|示例|输出/), false],
-              ['变更范围核对', hit(/变更范围|范围核对|diff --stat/), false],
-              ['风险与回滚', hit(/风险|回滚/), false],
-              ['评审清单 / 自查', hit(/评审清单|自查/), false],
-              ['分支命名 前缀/issue-N', /^(feature|fix|test|docs|spike)\/issue-\d+/.test(branch), true],
+              ['关联 Issue 与 AC', /Issue[:：]\s*(#\d+|无)/.test(body) && /AC[:：]\s*(无|AC-\d)/.test(body), true],
+              ['变更说明（改了什么 / 为什么改）', filled('变更说明'), true],
+              ['AI 使用说明（工具 + 人工修改点）', aiFilled, false],
+              ['验证结果（命令 + 结果）', filled('验证结果'), false],
+              ['变更范围核对', filled('变更范围核对'), false],
+              ['风险与回滚', filled('风险与回滚'), false],
+              ['准入自检（已勾选 ≥5 项）', checkedCount >= 5, false],
+              ['分支命名 前缀/主题', /^(feature|fix|test|docs|spike|ci|chore|refactor)\/[A-Za-z0-9._-]+$/.test(branch), true],
             ]
 
             const files = await github.paginate(github.rest.pulls.listFiles, {
@@ -47,7 +75,7 @@ jobs:
             const failedKey = checks.filter(c => c[2] && !c[1]).map(c => c[0])
 
             let text = MARKER + '\n## PR 结构自检（机器项）\n\n'
-            text += '> 本检查只核对**描述结构、分支命名与改动文件清单**，不判断代码正确性、不判断 spec 偏差。内容评审仍由 Agent 评审 + 人工裁决完成，见 `docs/agent-review.md`。\n\n'
+            text += '> 本检查按 PR 模板的**分节内容**判定，模板自带占位文字不计为已填。不判断代码正确性、不判断 spec 偏差，内容评审仍由 Agent 评审 + 人工裁决完成，见 `docs/agent-review.md`。\n\n'
             text += '| 检查项 | 结果 | 权重 |\n|---|---|---|\n' + rows.join('\n') + '\n\n'
             text += '改动文件：**' + files.length + '** 个\n\n'
             if (files.length) {
