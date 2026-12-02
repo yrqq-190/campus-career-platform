@@ -56,7 +56,6 @@
 | #140 | T2 / M1 | **已合并 `42c3a683`** | 7 文件 +592/−5；Agent 自检 `7196200330`（1 非阻塞）→ 熊尚华 APPROVED `6076908876` → 贾小舒 11-26 23:57 合并；分支未删，记录见 `pr-140.md` |
 | #145 | 文档（Agent 评审通道） | 已合并 `826f81ab` | `docs/agent-review.md` + `docs/ci/pr-structure-check.yml` 备查 |
 | #146 | CI | 已合并 `28d27c31` | 分支正则补 `ci` / `chore`、结构检查改为按分节内容判定（不再让 `PULL_REQUEST_TEMPLATE` 占位恒过）；陈雪 12-01 15:42Z 提 CHANGES_REQUESTED，整改后复核通过，12-02 02:50:29Z 以 merge commit 合入 `b4cdfc18` |
-`ci`/`chore`、`PULL_REQUEST_TEMPLATE` 占位文字让「关联 Issue 与 AC」恒过。实测远端 16 条分支有 4 条被判红（含本 workflow 自己的分支） |
 | #147 | T1 · `interview_note` 补四列 | 已合并 `387fc886` | 3 文件 +28/−3；陈雪提交，`source / direction / next_probe_at / is_demo` 四列落库，闭合第 5 节原待办 |
 | #148 | 文档（CLAUDE.md + PR/评审模板） | 已合并 `ad8f371f` | 3 文件 +100/−3；`CLAUDE.md` 自此生效，模板含七项字段与九字段评审 |
 | #151 | DB · M2/M5 五张表 + seed | 已合并 `9a5e91c1` | 3 文件 +159/−1；`db/schema.sql`、`db/seed.sql`、`db/README.md` |
