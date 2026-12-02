@@ -97,7 +97,7 @@
 - #177（M7 面经列表）已闭合：`5ea92482` 补 `matches()` 可空字段判空 + 一条 note 侧 null 记录用例，`9d961315` 合入。
 - #146（PR 结构自检 workflow）已闭合：`28d27c31` 分支正则补 `ci` / `chore`、结构检查改为按分节内容判定，12-02 02:50:29Z 合入 `b4cdfc18`。
 - #164（前端骨架）已闭合：AC-2 回写为只注入 `X-Student-Id`、dev 走 Vite proxy；PR 描述 AC 表按 Issue 原文 AC-1～AC-5 重列；`e446d9b5` 以 merge commit 合入，Issue #143 已关闭。后续前端业务页从 #144 起另开分支。
-- #173（第 10 周复盘）已闭合：`85978413` 合入；陈雪（xue408-ai）12-01 16:42:40Z 补了第二条 APPROVED，评审人非提交人，pr-gate 第 17 行满足。「时来运转转转」无可用 GitHub 账号（`/users/s11ppo1t4` 404），不再等待。
+- #173（第 10 周复盘）已闭合：`85978413` 合入；两条 APPROVED 为赵蔚（`David66-1`，12-01 15:32:31Z）与陈雪（`xue408-ai`，12-01 16:42:40Z），评审人非提交人，pr-gate 第 17 行满足。`s11ppo1t4` 是赵蔚的微信群昵称（GitHub 为 `David66-1`），`🐾时来运转转转` 对应 `Jiaxiaoshu-bot`；评审人未缺。
 - #158 第三节 M2 AC-3 的证据仍写「#154 未合并」，实际 #154 已于 12-01 23:30 KST 以 `c1d8311b` 合入；下次改 `docs/acceptance/w10-acceptance.md` 时顺手订正，不单开 PR。
 - `interview_note` 四列已由 #147（`387fc886`）闭合，本条留档不再跟进。
 - #140 合并后「落库 PR」已由 #154（`c1d8311b`）承接，`InMemoryConfirmedResumeRepository` 的替换单独排。
