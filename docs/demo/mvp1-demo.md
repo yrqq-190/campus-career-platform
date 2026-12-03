@@ -1,124 +1,237 @@
-# MVP1 演示脚本（第 10 周 D4）
+# MVP1 纯后端 API 演示脚本（第 11 周验收）
 
-> 维护：颜睿卿 ｜ 更新：2026-12-01（同步 #155/#156/#169 合并后的 main）｜ 用途：D4 收口演示、第 11 周验收预演
-> 原则：只演示 main 上已经合并的端点；未合并的模块单独标注，不冒充已完成。
+> 维护：赵蔚 ｜ 更新：2026-12-03 ｜ 依据：陈雪第 11 周验收结论「采用纯后端 API 演示」
+> 口径：本文所有「预期」列的值均为实测结果，实测时间 2026-12-03 09:25–09:27（+08:00），
+> 环境 `main@266b263` + JDK 17.0.12 + Maven 3.10.2，Response 原文见第四节。
+> 演示范围：M1 上传→确认 → M2 问卷→画像 → M3 推荐列表 + 外链失效 404。
 
-## 一、演示前 5 分钟准备
+## 一、S1 回滚方案
 
-1. **数据库**：MySQL 8 起库后，按 `db/README.md` 顺序执行 `schema.sql` → `seed.sql`。
-   `seed.sql` 幂等，可重复执行；演示学生见其中 `student` 表插入的两条记录。
-2. **后端**：仓库根目录 `mvn -o spring-boot:run`（默认 `http://localhost:8080`）。
-   健康检查：任一端点返回 `{"code":"OK", ...}` 即视为起来了。
-3. **前端**：`cd frontend && npm ci && npm run dev`（`http://127.0.0.1:5173`）。
-   请求走同源 `/api`，由 vite 代理转发到 8080（后端无 CORS，开代理避开预检）。
-   当前前端只有工程骨架（Issue #143 / PR #164），业务页尚未实现，演示时以浏览器 + 接口调用为主。
-4. **身份头**：所有请求带 `X-Student-Id: <seed 里的演示学号>`。
-   前端骨架首页可把学号写入请求层，之后自动注入。
-5. **窗口**：左浏览器（前端骨架 + DevTools 的 Network）、右终端（curl）、第三屏看板。
+演示前先锚定基线，现场出问题按下面任一条回退。
 
-## 二、演示主线（约 8 分钟）
+### 1.1 代码回滚（tag）
 
-### 第 1 段 · 简历上传与解析（M1，2.5 分钟）
-
-- **操作**：`POST /api/v1/resumes`，`multipart/form-data`，字段 `file` 传一份 PDF/DOCX。
-- **预期**：`201`，`data.status = PENDING_CONFIRM`，`data.parse` 四类字段齐全；
-  简历里没有的类别返回空数组，不是省略（AC-4）。
-- **讲解词**：上传先过格式/大小/魔数校验，再走解析；解析结果只进暂存区，正式档案一个字没动。
-- **失败分支（挑一个演）**：
-  - 传 `.txt` → `415 RESUME_FORMAT_UNSUPPORTED`
-  - 传超限文件 → `413 RESUME_TOO_LARGE`
-  - 解析超时 → `504 PARSE_TIMEOUT`，同样不写暂存、不建档
-
-**兜底命令**：
+基线 tag 已建好并推到远端：`mvp1-demo` → `main@266b263`（"MVP1 验收演示基线（第11周 12.03）"）。
 
 ```bash
-curl -i -X POST http://localhost:8080/api/v1/resumes \
-  -H "X-Student-Id: <演示学号>" \
-  -F "file=@demo-resume.pdf"
+# 演示前：在本地再打一个当次标记，便于回退到演示前一刻
+git tag demo-rehearsal-1203
+
+# 出问题：回到验收基线（只回退代码，不动未提交文件）
+git fetch --tags
+git reset --hard mvp1-demo
+
+# 回退后核对
+git log --oneline -1        # 应为 266b263
+git status -s               # 应为空
 ```
 
-### 第 2 段 · 确认入库与读取档案（M1，1.5 分钟）
+### 1.2 数据回滚（删数据重建）
 
-- **操作**：把第 1 段返回的 `parse` 四类字段原样（或删掉两条）放进 `POST /api/v1/resumes/confirm`。
-- **预期**：`200`，档案落库；随后 `GET /api/v1/resumes/current` 返回同一份内容。
-- **空态**：换一个没上传过的学号调 `current`，返回 `200` + `"data": null`，不报错。
-- **全空提交**：`confirm` 传空对象 → `422 NO_VALID_FIELD`，且校验先于任何写点。
-- **讲解词**：确认页可改可删；入库是状态迁移，不是新建资源，所以是 200 不是 201。
+**默认 profile（本演示使用，不连数据库）**：仓储全在进程内存
+（`InMemoryResumeStagingRepository`、`InMemoryConfirmedResumeRepository`），
+`Ctrl+C` 停进程即清空，重新启动就是干净的初始态，不需要执行任何 SQL。
+
+**mysql profile（需要落库演示时）**：按外键关闭→清空→重建→重灌种子。
 
 ```bash
-curl -i -X POST http://localhost:8080/api/v1/resumes/confirm \
-  -H "Content-Type: application/json" -H "X-Student-Id: <演示学号>" \
-  -d '{"resumeId":"r_20261129_001","education":[],"skills":["Java"],"projects":[],"internships":[]}'
+mysql -u root -p campus_career <<'SQL'
+SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE quiz_answer;
+TRUNCATE TABLE mock_interview_answer;
+TRUNCATE TABLE mock_interview_report;
+TRUNCATE TABLE holland_quiz_session;
+TRUNCATE TABLE reminder;
+TRUNCATE TABLE interview;
+TRUNCATE TABLE application;
+TRUNCATE TABLE mock_interview;
+TRUNCATE TABLE holland_profile;
+TRUNCATE TABLE resume;
+TRUNCATE TABLE interview_note;
+TRUNCATE TABLE job;
+TRUNCATE TABLE student;
+SET FOREIGN_KEY_CHECKS = 1;
+SQL
+
+mysql -u root -p < db/schema.sql
+mysql -u root -p < db/seed.sql
+
+# 核对：学生与岗位回到种子状态
+mysql -u root -p -e "SELECT COUNT(*) AS students FROM campus_career.student;"
 ```
 
-### 第 3 段 · 霍兰德问卷与画像（M2，2 分钟）
+## 二、S2 演示步骤表
 
-- **取题**：`GET /api/v1/holland/questions` → 30 题 + 已保存作答（续答依据）。
-- **逐题保存**：`PUT /api/v1/holland/answers`，body `{"questionId":1,"option":2}`；
-  题号 1–30、选项 1–4，越界是 400（契约无业务码）。
-- **提交**：`POST /api/v1/holland/submissions` → `201`，返回六维分 `scores` 与 `profile`。
-- **重复提交**：再提交一次 → `409 QUIZ_DUPLICATE_SUBMIT`；未答完 → `422 QUIZ_INCOMPLETE`。
-- **画像读取/重生成**：`GET /api/v1/holland/profile`、`POST /api/v1/holland/profile/regenerate`。
-- **讲解词**：作答逐题落库，刷新不丢；提交是一次性状态迁移，重复提交由唯一键兜住。
+### 2.0 前置（1 分钟）
+
+1. 起服务（默认 profile，不依赖 MySQL）：
 
 ```bash
-curl -i -X PUT http://localhost:8080/api/v1/holland/answers \
-  -H "Content-Type: application/json" -H "X-Student-Id: <演示学号>" \
-  -d '{"questionId":1,"option":2}'
-
-curl -i -X POST http://localhost:8080/api/v1/holland/submissions \
-  -H "X-Student-Id: <演示学号>"
+mvn spring-boot:run
 ```
 
-### 第 4 段 · 岗位推荐 · 模拟面试 · 面经（M3 / M5 / M7，2.5 分钟）
+2. 准备演示文件：一个文件头为 `%PDF` 的 `demo-resume.pdf`（15 字节即可，走 Mock 解析器）。
+3. 约定演示学号 `2021001`；另准备 `demo-empty` 作为「无档案」对照学号。
+4. 所有请求带 `X-Student-Id: <学号>`；缺省时回落 `demo-student`。
 
-**M3（#155 已合并）与 M5 三个端点（#156 `7dd278a8`、#169 `82a3f0b8`）都在 main 上，可直接演示；M7 仍未开工，只讲缺口。**
+### 2.1 主链路步骤
 
-- **岗位推荐**：`GET /api/v1/jobs/recommendations`，带 `X-Student-Id`。
-  `data.items[]` 每项含 `reason`（命中技能）与 `demo` 标识；无技能画像时返回空态 + 降级标记，不是 500（AC-2）。
-- **外链兜底**：`GET /api/v1/jobs/{jobId}/link` 用一个失效 `jobId` → `404 JOB_LINK_INVALID`，不代表岗位不存在。
-- **模拟面试开场**：`POST /api/v1/mock-interviews`，body `{"jobId":...}`；JD 不足 50 字或岗位未投递 → `400 JD_REQUIRED`（AC-4）。
-  成功 `201`，`data.sessionId` + 首题（AC-1）。
-- **单题作答**：`POST /api/v1/mock-interviews/{sessionId}/answers` → `200`，四维评分（专业知识/逻辑表达/项目经验/岗位匹配度）。
-  极短回答 → `PARTIAL` + 低分；关键词零命中 → 该维度 0 分（AC-5，口径见 #159）。
-- **归档报告**：`POST /api/v1/mock-interviews/{sessionId}/report`，幂等，重复调用返回同一份报告（AC-3，`82a3f0b8`）。
-- **面经（M7）**：表结构已在 #151，实现未开 PR，不讲。
+| # | 操作 | 预期（HTTP 状态码 + Body 关键字段） | 对应 AC |
+|---|---|---|---|
+| 1 | `POST /api/v1/resumes`，multipart 传 `demo-resume.pdf` | **201**；`code=OK`；`data.status=PENDING_CONFIRM`；`data.parse` 四类字段齐全：`education` 1 条（含 `school/major/degree/startDate/endDate`）、`skills=["Java","SQL"]`、`projects` 1 条、`internships` 1 条 | AC-1 |
+| 2 | `POST /api/v1/resumes/confirm`，提交 `skills=["Java","SQL","Spring Boot","Python"]` | **200**；`code=OK`；`data.status=CONFIRMED`；`data.skillCount=4`；`data.confirmedAt` 非空 | AC-2 |
+| 3 | `GET /api/v1/resumes/current` | **200**；`data` 为第 2 步确认的内容，`skills` 4 项 | AC-2 |
+| 4 | `GET /api/v1/holland/questions` | **200**；`data.questions` 30 条，每条含 `id/text/dimension/options`；`data.answeredCount=0`、`data.submitted=false` | AC-4 |
+| 5 | `PUT /api/v1/holland/answers`，循环 30 次，每次 `{"questionId":n,"option":2}`（n=1..30） | **200**（每次）；`data.saved=true`；`data.answeredCount` 随提交递增至 30 | AC-4 |
+| 6 | `POST /api/v1/holland/submissions` | **201**；`data.scores` 六维齐全 `{"R":33,"I":33,"A":33,"S":33,"E":33,"C":33}`；`data.profile.directions` 4 条（含 `name`、`reason`）；`data.profile.skillGaps` 5 条 | AC-1、AC-2 |
+| 7 | `GET /api/v1/holland/profile` | **200**；`data` 与第 6 步返回的 `profile` 完全一致（`directions`/`cities`/`industries`/`skillGaps`） | AC-2、AC-3 |
+| 8 | `GET /api/v1/jobs/recommendations`，学号 `2021001` | **200**；`data.items` 2 条：`J001` 的 `reason="命中技能：Java、SQL、Spring Boot"`、`linkStatus="OK"`、`isDemo=true`；`J003` 的 `reason="命中技能：Python"`、`linkStatus="INVALID"`、`retryKeyword="Python 数据分析 实习生"`；`data.status` 不出现 | AC-1、AC-3、AC-4 |
+| 9 | `GET /api/v1/jobs/J003/link` | **404**；`code=JOB_LINK_INVALID`；`message="该链接可能已失效，已为您按关键词重新检索"`；`retryKeyword="Python 数据分析 实习生"`；`retryUrl` 非空且以 `https://www.zhipin.com/web/geek/job?query=` 开头 | AC-3 |
+| 10 | `GET /api/v1/jobs/J001/link`（对照，证明降级不误伤可达外链） | **200**；`data.jobId=J001`；`data.sourceUrl="https://example.com/jobs/J001"` | AC-3 |
+| 11 | `GET /api/v1/jobs/recommendations`，学号 `demo-empty`（无档案） | **200**；`data.items=[]`；`data.status="PROFILE_SKILL_MISSING"`；`code` 仍为 `OK` | AC-2 |
 
-**讲解词**：评分是纯规则、不走大模型，所以可复现、可单测；超时和零命中都只降分不报错。
+### 2.2 失败分支（现场挑 3 个演，均为实测）
+
+| # | 操作 | 预期（HTTP 状态码 + Body 关键字段） | 对应 AC |
+|---|---|---|---|
+| F1 | `POST /api/v1/resumes` 传 `.txt` | **415**；`code=RESUME_FORMAT_UNSUPPORTED`；`message="仅支持 PDF 与 Word 格式的简历"`；不落暂存区、不建档 | AC-5 |
+| F2 | `POST /api/v1/resumes/confirm` 传 `{}` | **422**；`code=NO_VALID_FIELD`；不写正式档案 | AC-8 |
+| F3 | 同一学号再次 `POST /api/v1/holland/submissions` | **409**；`code=QUIZ_DUPLICATE_SUBMIT`；`message="问卷已提交，请勿重复提交"`；画像仍为一份 | AC-7 |
+
+### 2.3 讲解要点（每段 30 秒以内）
+
+- **M1**：上传只进暂存区，正式档案一个字没动；确认是状态迁移（200），不是新建资源（201）。
+- **M2**：作答逐题落库，刷新不丢；提交一次性生效，重复提交由唯一约束兜住并返回 409。
+- **M3**：推荐理由由命中技能生成，可解释；外链失效在列表里只标卡片，点击时才 404，不拖垮整份列表。
+
+## 三、演示命令（可直接粘贴）
 
 ```bash
-curl -i -X POST http://localhost:8080/api/v1/mock-interviews \
-  -H "Content-Type: application/json" -H "X-Student-Id: <演示学号>" \
-  -d '{"jobId":"j_001","jd":"<至少 50 字的岗位描述>"}'
+BASE=http://localhost:8080
+S=2021001
+J='Content-Type: application/json'
 
-curl -i -X POST http://localhost:8080/api/v1/mock-interviews/<sessionId>/answers \
-  -H "Content-Type: application/json" -H "X-Student-Id: <演示学号>" \
-  -d '{"questionId":1,"answer":"<一段 100 字左右的回答>"}'
+# 1. M1 上传
+curl -i -X POST $BASE/api/v1/resumes -H "X-Student-Id: $S" -F "file=@demo-resume.pdf"
 
-curl -i -X POST http://localhost:8080/api/v1/mock-interviews/<sessionId>/report \
-  -H "X-Student-Id: <演示学号>"
+# 2. M1 确认（skills 决定 M3 的推荐结果，四项都要）
+curl -i -X POST $BASE/api/v1/resumes/confirm -H "$J" -H "X-Student-Id: $S" \
+  -d '{"resumeId":"r_20261203_252","education":[{"school":"XX大学","major":"软件工程","degree":"本科","startDate":"2022-09","endDate":"2026-06"}],"skills":["Java","SQL","Spring Boot","Python"],"projects":[{"name":"校园二手交易","role":"后端","description":"负责订单与支付模块"}],"internships":[]}'
+
+# 3. M1 读取当前档案
+curl -i $BASE/api/v1/resumes/current -H "X-Student-Id: $S"
+
+# 4. M2 取题
+curl -i $BASE/api/v1/holland/questions -H "X-Student-Id: $S"
+
+# 5. M2 逐题保存（30 次）
+for q in $(seq 1 30); do
+  curl -s -X PUT $BASE/api/v1/holland/answers -H "$J" -H "X-Student-Id: $S" \
+    -d "{\"questionId\":$q,\"option\":2}"
+done
+
+# 6. M2 提交并出画像
+curl -i -X POST $BASE/api/v1/holland/submissions -H "X-Student-Id: $S"
+
+# 7. M2 读取画像
+curl -i $BASE/api/v1/holland/profile -H "X-Student-Id: $S"
+
+# 8. M3 推荐列表
+curl -i $BASE/api/v1/jobs/recommendations -H "X-Student-Id: $S"
+
+# 9. M3 点击失效外链（404）
+curl -i $BASE/api/v1/jobs/J003/link -H "X-Student-Id: $S"
+
+# 10. M3 点击可达外链（对照 200）
+curl -i $BASE/api/v1/jobs/J001/link -H "X-Student-Id: $S"
+
+# 11. 无档案空态
+curl -i $BASE/api/v1/jobs/recommendations -H "X-Student-Id: demo-empty"
+
+# F1 格式不支持
+curl -i -X POST $BASE/api/v1/resumes -H "X-Student-Id: $S" -F "file=@demo.txt"
+
+# F2 全空确认
+curl -i -X POST $BASE/api/v1/resumes/confirm -H "$J" -H "X-Student-Id: $S" -d '{}'
+
+# F3 重复提交
+curl -i -X POST $BASE/api/v1/holland/submissions -H "X-Student-Id: $S"
 ```
 
-> 风险提示：第 4 段需要 `db/seed.sql` 里带 `job` 演示记录与已投递关系；没有种子数据时开场会先被 `JD_REQUIRED`/投递校验挡住，演示前必须先确认种子里有可投递岗位。
+## 四、实测记录
 
-### 第 5 段 · 看板与评审闭环（1.5 分钟）
+### 4.1 关键响应原文
 
-- 看板 `MVP1 开发看板`：Backlog / This Week / In Progress / Review / Done + Blocked。
-- 打开 `docs/review/index.md`，展示记录 → PR → 结论的对应链。
-- 强调：Done 只放有验收证据的卡；未合并的 PR 卡停在 Review；被 spec 卡住的放 Blocked。
+第 1 步（201）：
 
-## 三、演示口径与红线
+```json
+{"code":"OK","requestId":"7ee90442","data":{"resumeId":"r_20261203_252","status":"PENDING_CONFIRM","parse":{"education":[{"school":"XX大学","major":"软件工程","degree":"本科","startDate":"2022-09","endDate":"2026-06"}],"skills":["Java","SQL"],"projects":[{"name":"校园二手交易","role":"后端","description":"负责订单与支付模块"}],"internships":[{"company":"某科技有限公司","role":"后端实习生","description":"参与接口开发"}]}}}
+```
 
-1. 只讲 main 上存在的端点；open PR 的内容说"在评审中"。
-2. 失败分支至少演一个，证明降级不是 PPT 上的字。
-3. 每个模块说完停 3 秒，等评委提问，不抢话。
-4. 出现环境问题（库没起、端口占用）直接说明，不现场改代码。
+第 2 步（200）：
 
-## 四、已知缺口（演示前必须知道）
+```json
+{"code":"OK","requestId":"4d690945","data":{"status":"CONFIRMED","confirmedAt":"2026-12-03T09:26:00.264937900Z","skillCount":4}}
+```
 
-| 缺口 | 现状 | 影响 |
+第 6 步（201）：
+
+```json
+{"code":"OK","requestId":"9afa7237","data":{"scores":{"R":33,"I":33,"A":33,"S":33,"E":33,"C":33},"profile":{"directions":[{"name":"后端开发","reason":"I 维度 33 分，已具备 Java、SQL、Spring Boot 技能"},{"name":"前端开发","reason":"A 维度 33 分，档案中暂无该方向所需技能"},{"name":"产品经理","reason":"E 维度 33 分，档案中暂无该方向所需技能"},{"name":"人力资源","reason":"S 维度 33 分，档案中暂无该方向所需技能"}],"cities":[],"industries":[],"skillGaps":[{"skill":"Redis","reason":"后端开发方向要求该技能，简历中未体现"},{"skill":"JavaScript","reason":"前端开发方向要求该技能，简历中未体现"},{"skill":"HTML/CSS","reason":"前端开发方向要求该技能，简历中未体现"},{"skill":"Vue","reason":"前端开发方向要求该技能，简历中未体现"},{"skill":"React","reason":"前端开发方向要求该技能，简历中未体现"}]}}}
+```
+
+第 8 步（200）：
+
+```json
+{"code":"OK","requestId":"757596be","data":{"items":[{"jobId":"J001","title":"Java 后端开发实习生","reason":"命中技能：Java、SQL、Spring Boot","sourceUrl":"https://example.com/jobs/J001","isDemo":true,"linkStatus":"OK"},{"jobId":"J003","title":"数据分析实习生","reason":"命中技能：Python","sourceUrl":"https://example.com/jobs/J003","isDemo":true,"linkStatus":"INVALID","retryKeyword":"Python 数据分析 实习生"}]}}
+```
+
+第 9 步（404）：
+
+```json
+{"code":"JOB_LINK_INVALID","message":"该链接可能已失效，已为您按关键词重新检索","requestId":"f2c9ccbd","retryKeyword":"Python 数据分析 实习生","retryUrl":"https://www.zhipin.com/web/geek/job?query=Python+%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90+%E5%AE%9E%E4%B9%A0%E7%94%9F"}
+```
+
+第 10 步（200）：
+
+```json
+{"code":"OK","requestId":"5cfe7e91","data":{"jobId":"J001","sourceUrl":"https://example.com/jobs/J001"}}
+```
+
+第 11 步（200）：
+
+```json
+{"code":"OK","requestId":"ae1d723d","data":{"items":[],"status":"PROFILE_SKILL_MISSING"}}
+```
+
+失败分支：
+
+```json
+{"code":"RESUME_FORMAT_UNSUPPORTED","message":"仅支持 PDF 与 Word 格式的简历","requestId":"911be194"}
+{"code":"NO_VALID_FIELD","message":"未能从简历中识别出有效内容，请更换文件重试","requestId":"3c3ec7c9"}
+{"code":"QUIZ_DUPLICATE_SUBMIT","message":"问卷已提交，请勿重复提交","requestId":"99b9576f"}
+```
+
+### 4.2 自动化回归
+
+```bash
+mvn test -Dtest=ResumeControllerTest,QuizControllerTest,ProfileControllerTest,JobRecommendationControllerTest
+```
+
+```
+Tests run: 32, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+其中 `JobRecommendationControllerTest` 8 个用例，覆盖 AC-1、AC-2、AC-3、AC-5。
+
+## 五、已知缺口与边界
+
+| 项 | 现状 | 对演示的影响 |
 |---|---|---|
-| 前端业务页 | 只有脚手架（PR #164 待评审），无 M1/M2 页面 | 演示以接口 + DevTools 为主 |
-| M7 面经 | #151 建表，实现未开 PR | 面经筛选、失效降级无法演示 |
-| M5 AC-6 草稿保留 | 依赖前端接入，后端已备 | 断网重连场景暂不演示 |
-| 演示种子数据 | `seed.sql` 是否含可投递岗位未核 | 第 4 段开场可能被校验拦住 |
+| M7 面经 | 只建表（#151），实现未开 PR | 不演；被问到答「未开工」 |
+| M4 投递、M5 模拟面试、M6 提醒 | 均不在本次验收链路 | 不演，不做口头承诺 |
+| 前端业务页 | 只有脚手架 | 本脚本不依赖前端，全部 curl |
+| M3 岗位数据 | 进程内常量 `JobCatalog`（J001/J002/J003），不读 `db/job` 表 | `db/seed.sql` 的 3 条 job 记录不参与本链路 |
+| 外链失效判定 | 演示数据直接标注（J003），不做实时抓取 | 现场通过 J003 演示 404 |
+| 解析模型 | Mock 解析器（`MockResumeParseModel`） | 上传任意 `%PDF` 文件都返回同一份解析结果 |
