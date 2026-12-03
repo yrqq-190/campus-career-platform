@@ -37,7 +37,7 @@ AC: 无（验收文档，覆盖 M1 AC-1～9、M2 AC-1～8、M3 AC-1～5、M5 AC-
 |---|---|---|
 | AC-1 续答恢复 | 通过 | PR #120 / `QuizControllerTest` |
 | AC-2 画像四项输出 | 通过 | PR #121 / `ProfileSynthesizerTest` |
-| AC-3 重新生成整体替换 | 待验 | #154 未合并（陈雪 COMMENT：缺 SQL 测试），合并后再验 |
+| AC-3 重新生成整体替换 | 待验 | #154 已合并（`c1d8311`），陈雪复查 APPROVE；AC-3 行为待 D4 演示时端到端确认 |
 | AC-4 六维计分 | 通过 | `HollandScorerTest` |
 | AC-5 技能缺失降级 `PROFILE_SKILL_MISSING` | 通过 | PR #121 / PR #154 |
 | AC-6 问卷未提交 422 `QUIZ_INCOMPLETE` | 通过 | PR #120 |
