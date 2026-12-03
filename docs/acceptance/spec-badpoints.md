@@ -11,6 +11,7 @@
 - **影响 AC**：全部（验收表第 4 节、评审记录、演示脚本三处都要引用 AC 编号）
 - **建议修改**：在 `spec/mvp1-scope.md` 补一张 MVP1 级 AC 总表，统一为 `M1-AC-1` 这类全局编号，各 module 文件保持原编号并在总表建立映射。已回写：`spec/mvp1-scope.md` 的 `## 总表` 共 54 条（M1 9、M2 8、M3 5、M4 5、M5 6、M6 9、M7 5、M8 7）。
 - **是否已回写**：是。PR #182（`9af4458f`，12-03 09:52 合入）已写入 `spec/mvp1-scope.md` 的 `## 总表`，共 54 条；其中 M2-AC-3 的端点列误写为 `sessions`（应为 `profile/regenerate`），已提请订正。
+
 事实依据：引用「AC-3」时，M3、M5、M8 各有一条，脱离模块名无法唯一定位；`docs/acceptance/w10-acceptance.md` 已出现过「M2 AC-3」与「AC-3」混用。
 
 ## 2. architecture 的 401 口径自相矛盾
