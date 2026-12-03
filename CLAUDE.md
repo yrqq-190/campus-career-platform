@@ -31,6 +31,17 @@
 
 ## 四、提交规范
 
-- 分支 `feature|fix|test|docs|spike/<issue-N>-<短描述>`
+- 分支 `feature|fix|test|docs|spike|ci|chore|refactor/<issue-N>-<短描述>`（与 `.github/workflows/pr-structure-check.yml` 的正则一致）
 - commit `feat(<模块>): <做了什么> (AC-x) #<Issue>`
 - PR 按 `.github/PULL_REQUEST_TEMPLATE.md` 填全
+
+## 五、AI 幻觉黑名单（第 11 周登记，违反即评审打回）
+
+详细案例与证伪过程见 `docs/acceptance/ai-hallucination-log.md`；以下五条按「出现即拦」执行。
+
+1. **引用仓库里不存在的类 / 文件 / 测试名**。例：`HollandProfileMapperSqlTest` 被当成 #154 的整改证据，仓库里没有这个类。引用前必须 `git ls-files | grep <名称>` 命中源码，只命中文档不算。
+2. **把群昵称、微信名当 GitHub login**。例：`s11ppo1t4` 是赵蔚的群昵称，`/users/s11ppo1t4` 404 被误判成「没有这个人、评审缺人」。评审人只认 `GET /pulls/{n}/reviews` 返回的 login；昵称对照不得写进终态表。
+3. **拿上一版文本当 PR 终态**。例：索引把已合并的 #146、#173 记成 open。合并状态只取 API 的 `merged` 与 `merge_commit_sha`，每轮同步时重取，不改上一版的行。
+4. **同一事实在两处各写一份**。例：索引记 #154 已合并、验收表写「#154 未合并」。PR 终态只认 `docs/review/index.md` 第 3 节，其他文档引用而不复制；确需同步的，同一次 PR 内改完。
+5. **给无登录态项目补 401 / JWT**。MVP1 身份只认 `X-Student-Id`，缺省回落 `demo-student`，任何端点不返回 401；写「Token 失效」「从 JWT 取 studentId」一律判为幻觉。
+
