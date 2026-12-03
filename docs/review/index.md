@@ -41,6 +41,8 @@
 
 ## 3. 第 10 周 PR 终态（权威）
 
+> 第 11 周 S4 五项逐篇自查结论见 `s4-selfcheck.md`；本表只记合并终态，不重复五项结论。
+
 | PR | 任务 | 状态 | 依据 |
 |---|---|---|---|
 | #119 | T2 / M1 | 已合并 `6090b4d3` | base `main`，赵蔚 + 陈雪 APPROVED |
@@ -103,3 +105,4 @@
 - #140 合并后「落库 PR」已由 #154（`c1d8311b`）承接，`InMemoryConfirmedResumeRepository` 的替换单独排。
 - #136（`PUT /api/v1/holland/profile/intent`，意向城市/期望行业写入）按 spec → architecture → 实现 顺序排下一轮；看板可先落 Blocked 列。
 - 看板 Done 列缺验收证据链：`docs/checklist-w10.md` 第 12 项已登记，逐卡补链接由记录人分批复核。
+- 第 11 周 S4 五项自查已完成：17 篇 `pr-*.md` 结论见 `s4-selfcheck.md`，证据链闭环、无硬整改。
