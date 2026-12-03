@@ -55,7 +55,7 @@
 | #135 | 文档（spec） | 已合并 `d6c38bba` | 502 校验失败不重试口径，由陈雪合并（UTC 11-24 16:02，本地 11-25 00:02） |
 | #140 | T2 / M1 | **已合并 `42c3a683`** | 7 文件 +592/−5；Agent 自检 `7196200330`（1 非阻塞）→ 熊尚华 APPROVED `6076908876` → 贾小舒 11-26 23:57 合并；分支未删，记录见 `pr-140.md` |
 | #145 | 文档（Agent 评审通道） | 已合并 `826f81ab` | `docs/agent-review.md` + `docs/ci/pr-structure-check.yml` 备查 |
-| #146 | CI | `28d27c31` → 合并提交 `b4cdfc18` | 分支正则补 `ci` / `chore`、结构检查改为按分节内容判定（不再让 `PULL_REQUEST_TEMPLATE` 占位恒过）；陈雪 12-01 15:42Z 提 CHANGES_REQUESTED，整改后复核通过，12-02 02:50:29Z 合并 |
+| #146 | CI | 已合并 `b4cdfc18` | 分支提交 `28d27c31`：分支正则补 `ci` / `chore`、结构检查改为按分节内容判定（不再让 `PULL_REQUEST_TEMPLATE` 占位恒过）；陈雪 12-01 15:42Z 提 CHANGES_REQUESTED，整改后复核通过，12-02 02:50:29Z 以 merge commit 合并 |
 | #147 | T1 · `interview_note` 补四列 | 已合并 `387fc886` | 3 文件 +28/−3；陈雪提交，`source / direction / next_probe_at / is_demo` 四列落库，闭合第 5 节原待办 |
 | #148 | 文档（CLAUDE.md + PR/评审模板） | 已合并 `ad8f371f` | 3 文件 +100/−3；`CLAUDE.md` 自此生效，模板含七项字段与九字段评审 |
 | #151 | DB · M2/M5 五张表 + seed | 已合并 `9a5e91c1` | 3 文件 +159/−1；`db/schema.sql`、`db/seed.sql`、`db/README.md` |
@@ -91,13 +91,14 @@
 12. #121 的 GitHub 评审事件为 3 条 APPROVED（卢果 ×2、陈雪 ×1），但 PR 本身关闭未合并——「APPROVE 条数」与「是否合并」是两件事，第 3 节按人计写 2 人，避免把事件数误读成评审人数。
 13. #146 的评审状态按 GitHub 现状记为 `CHANGES_REQUESTED`：陈雪 11-30 03:57 那条实为 `COMMENTED`（不挡合并），另一条 Request changes 的提交时间是 12-01 15:42Z（本地 12-02 00:42 KST）才构成阻塞。
 14. #154 的复查结论由「整改」转为通过：整改补 `HollandProfileMapperSqlTest`（H2 MySQL 模式），陈雪复查后 APPROVE，12-01 23:30 KST 合并（`c1d8311b`）。
+15. 群昵称不是 GitHub login：`s11ppo1t4` 按 GitHub 用户查询返回 404，属昵称而非账号；#173 的评审人按 GitHub login 核为 `David66-1`（赵蔚）与 `xue408-ai`（陈雪），不能因昵称查无账号就判「评审人待补」。本索引只登记 login，昵称对照见第 5 节。
 
 ## 5. 待办
 
 - #177（M7 面经列表）已闭合：`5ea92482` 补 `matches()` 可空字段判空 + 一条 note 侧 null 记录用例，`9d961315` 合入。
 - #146（PR 结构自检 workflow）已闭合：`28d27c31` 分支正则补 `ci` / `chore`、结构检查改为按分节内容判定，12-02 02:50:29Z 合入 `b4cdfc18`。
 - #164（前端骨架）已闭合：AC-2 回写为只注入 `X-Student-Id`、dev 走 Vite proxy；PR 描述 AC 表按 Issue 原文 AC-1～AC-5 重列；`e446d9b5` 以 merge commit 合入，Issue #143 已关闭。后续前端业务页从 #144 起另开分支。
-- #173（第 10 周复盘）已闭合：`85978413` 合入；两条 APPROVED 为赵蔚（`David66-1`，12-01 15:32:31Z）与陈雪（`xue408-ai`，12-01 16:42:40Z），评审人非提交人，pr-gate 第 17 行满足。`s11ppo1t4` 是赵蔚的微信群昵称（GitHub 为 `David66-1`），`🐾时来运转转转` 对应 `Jiaxiaoshu-bot`；评审人未缺。
+- #173（第 10 周复盘）已闭合：`85978413` 合入；两条 APPROVED 为赵蔚（`David66-1`，12-01 15:32:31Z）与陈雪（`xue408-ai`，12-01 16:42:40Z），评审人非提交人，pr-gate 第 17 行满足。`s11ppo1t4` 是赵蔚的微信群昵称（GitHub 为 `David66-1`），`🐾时来运转转转` 对应 `Jiaxiaoshu-bot`；评审人未缺（口径见第 4 节第 15 条）。
 - #158 第三节 M2 AC-3 的证据仍写「#154 未合并」，实际 #154 已于 12-01 23:30 KST 以 `c1d8311b` 合入；下次改 `docs/acceptance/w10-acceptance.md` 时顺手订正，不单开 PR。
 - `interview_note` 四列已由 #147（`387fc886`）闭合，本条留档不再跟进。
 - #140 合并后「落库 PR」已由 #154（`c1d8311b`）承接，`InMemoryConfirmedResumeRepository` 的替换单独排。
