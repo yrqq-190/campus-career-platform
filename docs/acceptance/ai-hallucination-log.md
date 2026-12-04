@@ -8,11 +8,11 @@
 
 ## 1. 不存在的测试类被写成「整改已补齐」
 
-- **原表述**：`docs/review/index.md` 第 4 节第 14 条写「#154 的复查结论由『整改』转为通过：整改补 `HollandProfileMapperSqlTest`（H2 MySQL 模式），陈雪复查后 APPROVE，12-01 23:30 KST 合并」。
+- **原表述**：`docs/review/index.md` 第 4 节第 14 条写「#154 的复查结论由『整改』转为通过：整改补 `HollandProfileMapperSqlTest`（H2 MySQL 模式），陈雪复查后 APPROVE，12-01 23:30（+08:00）合并」。
 - **问题类型**：虚构证据（引用仓库里不存在的文件，并把复查结论挂在它上面）
 - **影响 AC**：M2 AC-3（重新生成整体替换）与 #154 的落库证据链；验收表第 4 节 AC-3 现为「待验」，验收方若按索引取证据会查不到任何 SQL 测试。
-- **证伪方式**：`git ls-files | grep HollandProfileMapperSqlTest` 在 main 上 0 命中；实际存在的是 `src/test/java/com/campus/career/holland/profile/MybatisProfileRepositoryTest.java`（10,821 B），其类注释第 36–39 行自述「本类不覆盖 SQL 本身……没有自动化 SQL 测试，真库执行留到 D4 联调」。评审原文 `docs/review/pr-154.md` 第 24 行也只是「类注释称……但 PR 内无该类」，并没有说后续补上了这个类。
-- **处置与回写**：待回写。索引第 14 条应改为「复查依据是手工 H2 脚本，main 上无自动化 SQL 测试」；`mvp1-patch-list.md` 增一条 P1「补 Mapper SQL 自动化测试」。本文件先登记，索引改动走独立 PR，避免与本条同批改乱。
+- **证伪方式**：`git ls-files | grep HollandProfileMapperSqlTest` 在 main 上 0 命中；实际存在的是 `src/test/java/com/campus/career/holland/profile/MybatisProfileRepositoryTest.java`（10,821 B），其类注释第 36–40 行自述「本类不覆盖 SQL 本身……没有自动化 SQL 测试，真库执行留到 D4 联调」。评审原文 `docs/review/pr-154.md` 第 24 行也只是「类注释称……但 PR 内无该类」，并没有说后续补上了这个类。
+- **处置与回写**：待回写。索引第 14 条应改为「复查依据是手工 H2 脚本，main 上无自动化 SQL 测试」；`mvp1-patch-list.md` 已登记 P1-01「补 Mapper SQL 自动化测试」（本 PR）。本文件先登记，索引改动走独立 PR，避免与本条同批改乱。
 
 ## 2. 两个群昵称被并成一个 GitHub 账号
 
@@ -20,7 +20,7 @@
 - **问题类型**：实体误认（把微信群昵称当 GitHub login，并把两个昵称当成同一个人）
 - **影响 AC**：不影响功能 AC；影响 pr-gate 第 17 行与 #173 终态判定，差点把已达标的评审写成「缺人」并去催第三个人。
 - **证伪方式**：`GET /users/s11ppo1t4` 返回 404 只能证明「这不是一个 GitHub 账号」，不能证明「人不存在」；`GET /pulls/173/reviews` 实有两条 APPROVED——`David66-1` 12-01 15:32:31Z、`xue408-ai` 12-01 16:42:40Z，评审人（赵蔚、陈雪）均非提交人；`s11ppo1t4` 是赵蔚的群昵称，`🐾时来运转转转` 对应 `Jiaxiaoshu-bot`（群内确认）。
-- **处置与回写**：已回写。`docs/review/index.md` 第 4 节新增第 15 条（PR #186）：昵称不是 login，评审人只按 login 核；第 5 节 #173 条目已改为「已闭合、两条 APPROVED」。
+- **处置与回写**：已回写。`docs/review/index.md` 第 4 节新增第 15 条（PR #186，合并提交 `0bc1ed04`）：昵称不是 login，评审人只按 login 核；第 5 节 #173 条目已改为「已闭合、两条 APPROVED」。
 
 ## 3. 把上一版快照当终态写进权威表
 
@@ -35,7 +35,7 @@
 - **原表述**：`docs/acceptance/w10-acceptance.md` 的 AC-3 行写「#154 未合并（陈雪 COMMENT：缺 SQL 测试），合并后再验」。
 - **问题类型**：跨文件漂移（索引已记 #154 合并，验收表仍写未合并）
 - **影响 AC**：M2 AC-3；验收方看验收表会以为前置 PR 未落地，从而把 AC-3 判为「不具备验收条件」。
-- **证伪方式**：`GET /pulls/154` → `merged: true`、`merge_commit_sha: c1d8311b…`、12-01 23:30 KST 合并；`git show caff62a7 -- docs/acceptance/w10-acceptance.md` 显示该行由「#154 未合并」改为「#154 已合并（`c1d8311`）」。
+- **证伪方式**：`GET /pulls/154` → `merged: true`、`merge_commit_sha: c1d8311b…`、12-01 23:30（+08:00）合并；`git show caff62a7 -- docs/acceptance/w10-acceptance.md` 显示该行由「#154 未合并」改为「#154 已合并（`c1d8311`）」。
 - **处置与回写**：已回写（#183）。订正只改事实，结论仍是「待验」——AC-3 的端到端行为没有人在 D4 真跑过，不能借合并把结论改成「通过」。
 
 ## 5. 按「标准做法」补出不存在的鉴权路径

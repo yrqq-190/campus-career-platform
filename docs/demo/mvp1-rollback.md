@@ -1,6 +1,6 @@
 # 第 11 周 · MVP1 回滚方案（实测记录）
 
-> 维护：颜睿卿 ｜ 实测日期：2026-12-03（KST）｜ 用途：`mvp1-demo-script.md` 的 S1、验收当天现场处置
+> 维护：颜睿卿 ｜ 实测日期：2026-12-03（+08:00）｜ 用途：`mvp1-demo-script.md` 的 S1、验收当天现场处置
 > 原则：**只写当天真跑过的步骤**；跑不了的写明原因与在验收机上的执行方式，不写「预计」「应该」。
 
 ## 0. 基线与判定口径
@@ -103,9 +103,9 @@ mysql -u root -p campus_career < db/schema.sql
 mysql -u root -p campus_career < db/seed.sql
 ```
 
-`db/seed.sql` 共 28 行、幂等，写入 `student`（2 条：`2023001` 张演示、`2023002` 李演示）、`job`（3 条演示岗位）、`interview_note`（3 条，其中 1 条 `is_demo=1`），三条 `INSERT` 均带 `ON DUPLICATE KEY UPDATE`，重复执行不产生重复行。
+`db/seed.sql` 共 31 行、幂等，写入 `student`（2 条：`2023001` 张演示、`2023002` 李演示）、`job`（3 条演示岗位）、`interview_note`（3 条，其中 1 条 `is_demo=1`），三条 `INSERT` 均带 `ON DUPLICATE KEY UPDATE`，重复执行不产生重复行。
 
-**注意（与演示脚本的差异）**：`seed.sql` 里**没有投递记录**（无 application 类插入）。M5 开场要求「岗位已投递」，因此用 `mysql` profile 演示第 4 段前，需先通过投递端点或补一条投递数据，否则会被 `JD_REQUIRED`/投递校验挡住。这是种子数据缺口，不是回滚问题。
+**注意（与演示脚本的差异）**：`seed.sql` 里**没有投递记录**（无 application 类插入）。M5 开场要求「岗位已投递」，因此用 `mysql` profile 演示第 4 段前，需先补一条投递记录（`db/schema.sql` 有 `application` 表，但 M4 本期无对应 Controller，没有端点可调），否则会被 `JD_REQUIRED`/投递校验挡住。这是种子数据缺口，不是回滚问题。
 
 重置后的核对（任一条返回非 0 即成功）：
 
@@ -154,7 +154,7 @@ curl -s -o /dev/null -w "%{http_code}\n" \
 2. 若演示中改坏了代码 → 走 A 层，回滚后重新 `mvn -B spring-boot:run`；
 3. 若前端页面白屏/构建报错 → 走 B 层，`npm run build` 成功即可用 `npm run preview` 或 `npm run dev` 继续；
 4. 若用 `mysql` profile 且数据被演示改乱 → 走 C 层（需验收机已装 MySQL）；
-5. 任何一层跑不通，按 `mvp1-demo.md` 第三节口径当场说明，不临场改代码。
+5. 任何一层跑不通，按 `mvp1-demo-script.md` 第三节口径当场说明，不临场改代码。
 
 ## 7. 未验证项（如实登记）
 
