@@ -34,6 +34,8 @@
 - 分支 `feature|fix|test|docs|spike|ci|chore|refactor/<issue-N>-<短描述>`（与 `.github/workflows/pr-structure-check.yml` 的正则一致）
 - commit `feat(<模块>): <做了什么> (AC-x) #<Issue>`
 - PR 按 `.github/PULL_REQUEST_TEMPLATE.md` 填全
+- 合并方式：一律 `Squash and merge`（2026-12-03 组内决议）；标题保留 `(#PR)` 便于追溯
+
 
 ## 五、AI 幻觉黑名单（第 11 周登记，违反即评审打回）
 
