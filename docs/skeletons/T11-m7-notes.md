@@ -17,7 +17,7 @@ M7 只读 M2 画像方向用于排序，不调用 M1、M3–M6、M8，也不被�
 
 ## 2. GET `/api/v1/interview-notes` 面经列表
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <studentNo>`
 - Query：`position`、`direction`、`source`（均可空）；`page`（默认 1）、`pageSize`（默认 10，最大 100）。分页参数由 API 层 Bean Validation 校验：`page ≥ 1`、`1 ≤ pageSize ≤ 100`，越界返回 `400`（§4.7.1）。
 - **分组展示边界（评审建议）**：`GET` 响应只有分页 `items[]`，**没有任何分组字段或分组参数**；页面若按岗位 / 来源分组，由前端基于当前页 `items[]` 自行聚合，实现时不得在 VO / 表结构私加分组字段。
 
@@ -103,7 +103,7 @@ M2 画像方向缺失时 `personalizationApplied = false`，不做个性化排�
 | 状态码 | 错误码 | 触发条件 | 数据影响 | 归属 |
 |---|---|---|---|---|
 | 400 | —（无业务码） | `pageSize > 100`、分页参数非法，或筛选参数格式错误 | 不查询、不写库 | API 层参数校验 |
-| 401 | —（无业务码） | 无 JWT 或 Token 失效 | 不返回列表数据 | API 层统一鉴权 |
+| 401 | —（无业务码） | MVP1 不返回此码（无登录态，缺省回落 `demo-student`）；MVP2 接入账号体系后由鉴权层返回 | 不返回列表数据 | 通用约定 |
 
 > 列表筛选无匹配、画像缺失、外链失效均在 `200` 内以空数组或降级标记表达，不造 `404`。
 
@@ -147,7 +147,7 @@ M2 画像方向缺失时 `personalizationApplied = false`，不做个性化排�
 | 400 | —（无业务码） | 协议非 http/https；解析后 IP 属环回 / 私网 / 链路本地 / 保留段；重定向超过 1 次或跳转目标未过校验（SSRF） | 不发起请求、不写库、不产生探测记录 | 服务层 SSRF 统一校验 |
 | 422 | —（无业务码） | `source` 来源字段缺失 | 拒绝入库并记录质量告警，不产生面经记录 | 服务层校验；边界行 3、AC-1 |
 | 422 | —（无业务码） | 请求携带面经正文（`content` / `body`）字段 | 一律拒绝，不存储正文 | 服务层校验；NFR-4 |
-| 401 | —（无业务码） | 无 JWT 或 Token 失效 | 不写库 | API 层统一鉴权 |
+| 401 | —（无业务码） | MVP1 不返回此码（无登录态，缺省回落 `demo-student`）；MVP2 接入账号体系后由鉴权层返回 | 不写库 | 通用约定 |
 
 两个 `422` 的触发条件与数据影响不同（来源缺失 / 正文合规），均不使用 M7 业务错误码。因响应无业务码、前端无法按 `code` 区分这两种 `422`，骨架约定两条**固定 `message` 文案**（不改契约、不新增字段，实现与前端按逐字匹配做提示）：
 
@@ -162,7 +162,7 @@ SSRF 防护归属**服务层**（Controller 骨架不实现，仅固化口径，
 
 ## 4. GET `/api/v1/interview-notes/{noteId}/reachability` 点击实时校验
 
-Header 带 JWT，无 body；实时校验**不修改记录**，定时探测结果由后台任务更新（点击 3 秒不改库）。
+Header 带 X-Student-Id，无 body；实时校验**不修改记录**，定时探测结果由后台任务更新（点击 3 秒不改库）。
 
 **点击 / 重检链路（AC-4，前端必须按此顺序，实现见 §6 骨架）**：
 
@@ -214,7 +214,7 @@ Header 带 JWT，无 body；实时校验**不修改记录**，定时探测结果
 |---|---|---|---|
 | 404 | —（无业务码） | `noteId` 指向不存在的记录 | 不写库 |
 | 400 | —（无业务码） | 实时校验目标命中 SSRF 规则（非 http/https、内网或保留段 IP、重定向超限） | 不发起探测请求、不写库 |
-| 401 | —（无业务码） | 无 JWT 或 Token 失效 | 不返回数据 |
+| 401 | —（无业务码） | MVP1 不返回此码（无登录态，缺省回落 `demo-student`）；MVP2 接入账号体系后由鉴权层返回 | 不返回数据 |
 
 > `404` 针对不存在的具体资源 ID；列表筛选无匹配仍按 `200` + `items: []` 处理，二者不冲突。
 
@@ -616,4 +616,4 @@ function applyRetryKeyword(): void {
 - 骨架 PR 按 2026-11-24 口径经 APPROVE 后合入 `main`；第 10 周在从最新 `main` 新开的 `feature/issue-108-m7-notes-impl` 分支补：可编译的 Controller/DTO/VO、Bean Validation（含 `source` 必填、未知正文拒绝、分页 `@Min` / `@Max`）、Service 层 SSRF 与 3s 超时降级、MyBatis-Plus 实体/Mapper、MapStruct、构造器注入、前端工程内页面与 composable/store。统一返回壳（`ApiResponse` / `RequestIdFilter` / `GlobalExceptionHandler`）已在 `main`，实现分支直接使用。
 - **实现前置·库表缺口（属 T1 / `db/schema.sql` 范围，另开 Issue 与 schema PR；本 PR 只留痕、不夹带 `db/` 改动）**：当前 `interview_note` 表仅有 `source_url / title / company / position / tags / status / last_checked_at / created_at`，尚缺 §4.7.1 所需的 `source`（来源标注，AC-1）、`direction`（方向筛选与个性化排序）、`next_probe_at`（24h 探测排期）、`is_demo`（AC-5 演示标识）四列；库内 `status` 注释枚举（`VALID / INVALID / UNVERIFIED`）与 §4.7 对外 `linkStatus`（`OK / INVALID / PENDING`）需在该 T1 变更中对齐字面取值，或明确分层映射（库内状态值与 API DTO 枚举允许映射，但要在 T1 PR 写清）。
 - 依赖 T5（M2 画像方向）就绪后再接 `personalizationApplied` 个性化排序；M7 不向其他模块推送数据（§4.7 越界声明）。
-- 实现分支（`-impl`）计划补测（接口层单测 / 前端页面测试）：列表筛选与分页（`pageSize>100` → 400、空结果 `200` + `items:[]`、画像缺失 `personalizationApplied=false`）；POST 拒绝链（400 非法 URL/SSRF、422 来源缺失、422 携带正文）；reachability 可达 `200` 与 3s 降级 `200`（`CONNECT_TIMEOUT_3S`）、不存在 `404`、SSRF `400`、未鉴权 `401`；SSRF 用例覆盖环回 / 私网 / 链路本地（含云元数据地址）/ 重定向超限。
+- 实现分支（`-impl`）计划补测（接口层单测 / 前端页面测试）：列表筛选与分页（`pageSize>100` → 400、空结果 `200` + `items:[]`、画像缺失 `personalizationApplied=false`）；POST 拒绝链（400 非法 URL/SSRF、422 来源缺失、422 携带正文）；reachability 可达 `200` 与 3s 降级 `200`（`CONNECT_TIMEOUT_3S`）、不存在 `404`、SSRF `400`、鉴权 `401`（MVP1 不触发，留 MVP2）；SSRF 用例覆盖环回 / 私网 / 链路本地（含云元数据地址）/ 重定向超限。

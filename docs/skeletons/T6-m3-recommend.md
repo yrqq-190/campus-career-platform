@@ -2,7 +2,7 @@
 
 ## 1. 接口契约说明
 - **URL**: `GET /api/v1/jobs/recommendations`
-- **请求参数**: 无。学生身份从 JWT Token 中获取（`SecurityContext` 或 `@AuthenticationPrincipal`），不使用 Query 参数。
+- **请求参数**: 无。学生身份从请求头 X-Student-Id 读取（缺省或空白回落 demo-student），不使用 Query 参数。
 - **对应 spec/AC**: module-03 AC-1、AC-2、AC-3、AC-4、AC-5
 
 ## 2. DTO / VO 结构
