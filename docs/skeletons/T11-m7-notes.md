@@ -17,7 +17,7 @@ M7 只读 M2 画像方向用于排序，不调用 M1、M3–M6、M8，也不被�
 
 ## 2. GET `/api/v1/interview-notes` 面经列表
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <studentNo>`
 - Query：`position`、`direction`、`source`（均可空）；`page`（默认 1）、`pageSize`（默认 10，最大 100）。分页参数由 API 层 Bean Validation 校验：`page ≥ 1`、`1 ≤ pageSize ≤ 100`，越界返回 `400`（§4.7.1）。
 - **分组展示边界（评审建议）**：`GET` 响应只有分页 `items[]`，**没有任何分组字段或分组参数**；页面若按岗位 / 来源分组，由前端基于当前页 `items[]` 自行聚合，实现时不得在 VO / 表结构私加分组字段。
 
@@ -162,7 +162,7 @@ SSRF 防护归属**服务层**（Controller 骨架不实现，仅固化口径，
 
 ## 4. GET `/api/v1/interview-notes/{noteId}/reachability` 点击实时校验
 
-Header 带 JWT，无 body；实时校验**不修改记录**，定时探测结果由后台任务更新（点击 3 秒不改库）。
+Header 带 X-Student-Id，无 body；实时校验**不修改记录**，定时探测结果由后台任务更新（点击 3 秒不改库）。
 
 **点击 / 重检链路（AC-4，前端必须按此顺序，实现见 §6 骨架）**：
 
