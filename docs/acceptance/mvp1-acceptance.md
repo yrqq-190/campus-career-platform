@@ -8,7 +8,7 @@
 |---|---|
 | 被验收方 | A 组（陈雪、贾小舒、赵蔚、卢果、颜睿卿、熊尚华） |
 | 验收方 | 第六组 |
-| 验收日期 | 2026-12-05（组内预演）；正式交叉验收日按 `week11-roles.md` 排班 |
+| 验收日期 | 2026-12-04（组内预演，交付前逐条实跑）；正式交叉验收日由课程助教排班确定（主干暂无 `week11-roles.md`，落档后补） |
 | 仓库 | https://github.com/yrqq-190/campus-career-platform（main） |
 | MVP1 范围 | 见 `spec/mvp1-scope.md` |
 | 演示形态 | 纯后端 API：逐步展示 HTTP 状态码与响应体作证据（不补前端业务页面） |
@@ -23,7 +23,7 @@
 | 数据库就绪（运行方式 + 初始化） | **演示不需要数据库**：默认 profile 排除 `DataSourceAutoConfiguration` 与 MyBatis-Plus 自动配置，数据层走内存仓储；**仓库未引入 H2**，测试全部用 Mockito/mock，不连库 | `src/main/resources/application.yml`（`spring.autoconfigure.exclude`）；`pom.xml` 无 H2 依赖；`MybatisProfileRepositoryTest` 用 mock Mapper |
 | 端口占用情况 | **8080**，实测已监听 | `server.port: 8080`；`curl :8080/api/v1/resumes/current` → 200 |
 | 演示数据就绪（seed 结果） | **无需 seed**：岗位库（J001 可达 / J003 失效，均带 `isDemo`）、霍兰德 30 题题库、面经 6 条随启动加载 | `JobCatalog`、`InterviewNoteListAC1Test`；`GET /jobs/recommendations` 返回 `isDemo=true` |
-| 回滚方式 | 数据回滚：重启即恢复（内存仓储，进程结束数据清空）；代码回滚：`git tag mvp1-demo` | `git tag` 命令与实测记录由颜睿卿补（R2 责任人） |
+| 回滚方式 | 代码回滚：`git fetch --tags && git reset --hard mvp1-demo`，实测 HEAD 回到 `266b2637`、`git status --short` 为空，约 2 秒。前端重建：`cd frontend && npm ci && npm run build`，实测 217 包、9.74 s、`dist` 8 文件 1.4 MB。数据重置：默认 profile 不连库（内存仓储，进程重启即恢复初始数据），无需执行 SQL。环境重建：`mvn -B spring-boot:run`，实测起在 8080。 | `docs/demo/mvp1-rollback.md` 第 1、2、5 节；A（代码回滚）、B（前端重建）两层实测通过，C（数据重置，需 MySQL）、D（验收机环境重建）在该文档中标「未验证」，如实登记、不代填 |
 
 > 填写责任：被验收方提供，验收方核实。跑不起来如实记「阻塞」，补丁列 P0，不得跳过自检。
 
@@ -137,9 +137,11 @@
 
 ```
 $ java -version
-openjdk version "17.0.21.1" 2026-10-20
+openjdk version "17.0.21.1" 2026-11-17
+OpenJDK Runtime Environment Temurin-17.0.21.1+2 (build 17.0.21.1+2)
 $ mvn -v
 Apache Maven 3.9.16
+Java version: 17.0.21.1, vendor: Eclipse Adoptium
 
 $ mvn -B test
 [INFO] Tests run: 141, Failures: 0, Errors: 0, Skipped: 0
@@ -150,36 +152,83 @@ $ mvn spring-boot:run
 Tomcat started on port 8080 (http)
 ```
 
-实测时间 2026-12-03，代码版本 main @ `266b263`，学生身份统一 `X-Student-Id: stu-accept-01`。
+实测时间 2026-12-04；代码版本 main @ `7652c47`（自 `266b263` 起 9 笔提交均只改 `docs/`、`spec/`、`CLAUDE.md`，`src/` 无改动，故测试与接口行为与 `266b263` 一致）。学生身份统一用 `X-Student-Id: stu-w11-a01`。
 
 ### A.2 三处已知问题（供验收方定项参考，不预设优先级）
 
-| # | 现象 | 影响 | 建议 |
+| # | 现象 | 影响 | 处置 |
 |---|---|---|---|
-| 1 | **未实现的端点返回 500 而非 404**：`POST /api/v1/applications`、`POST /api/v1/interviews`、`GET /api/v1/dashboard`、`GET /api/v1/interview-notes/{id}/reachability` 实测均 `500 INTERNAL_ERROR`（业务层 404 正常：未知 `sessionId` 返回 404） | 验收方自行拼 URL 试 M4/M6/M8 时会看到「系统崩了」，而非「该模块未实现」 | 公共层把 `NoResourceFoundException` 映射为 404 `NOT_FOUND` |
-| 2 | 总表 `M2-AC-3` 端点写成 `POST /api/v1/holland/sessions`，实际实现是 `POST /api/v1/holland/profile/regenerate` | 照总表点会 404 | 修 `spec/mvp1-scope.md` 端点列，记入 `spec-badpoints.md` |
-| 3 | 文档两处写「15 篇 `pr-*.md`」，main 上实际 17 篇 | PR 闭环自查漏 2 篇 | 已在 #189 按 17 篇执行，文档待订正 |
+| 1 | **未实现的端点返回 500 而非 404**：`POST /api/v1/applications`、`POST /api/v1/interviews`、`GET /api/v1/dashboard`、`GET /api/v1/interview-notes/{id}/reachability` 实测均 `500 INTERNAL_ERROR`（业务层 404 正常：未知 `sessionId` 返回 404） | 验收方自行拼 URL 试 M4/M6/M8 时会看到「系统崩了」，而非「该模块未实现」 | 未修，建议进补丁：公共层把 `NoResourceFoundException` 映射为 404 `NOT_FOUND`。演示不访问这四个路径 |
+| 2 | 总表 `M2-AC-3` 端点曾写成 `POST /api/v1/holland/sessions`，实际实现是 `POST /api/v1/holland/profile/regenerate` | 照旧表点会 404 | **已回写**：`spec/mvp1-scope.md` 第 71 行现为 `/holland/profile/regenerate`（提交 `7652c473`），本 PR 不再重复修改 spec |
+| 3 | 文档两处写「15 篇 `pr-*.md`」，main 上实际 17 篇（对应 14 个 PR，#119/#120/#121 各两份记录） | PR 闭环自查按 15 篇会漏 2 篇 | #189 已按 17 篇执行并加说明，文档订正随该 PR 合并 |
 
 ### A.3 主链路复现序列（纯 curl，可直接照跑）
 
+前置：服务已起在 8080；当前目录放一份任意 PDF（文件头 `%PDF`、≤10MB）命名为 `resume.pdf`；在 Git Bash / WSL / macOS 下执行（PowerShell 需把 `$S` `$B` 写成 `${S}` `${B}`）。
+
 ```bash
-H='-H Content-Type:application/json -H X-Student-Id:stu-accept-01'
+S='X-Student-Id: stu-w11-a01'    # 换一个新 ID，避免与既往数据冲突
 B=http://localhost:8080/api/v1
-# M1 上传 → 确认
-curl $H -F file=@resume.pdf $B/resumes                      # 201 + PENDING_CONFIRM
-curl $H -X POST $B/resumes/confirm -d '{"confirmed":true}'   # 200
-# M2 答题 → 画像 → 重新生成 → 重复提交
-curl $H -X POST $B/holland/submissions -d @answers.json      # 201 六维分数
-curl $H $B/holland/profile                                   # 200
-curl $H -X POST $B/holland/profile/regenerate                # 200
-curl $H -X POST $B/holland/submissions -d @answers.json      # 409 重复提交
-# M3 推荐 → 失效外链
-curl $H $B/jobs/recommendations                              # 200 isDemo=true
-curl $H $B/jobs/J003/link                                    # 404 + retryUrl
-# M5 面试 → 作答 → 报告（幂等）
-curl $H -X POST $B/mock-interviews -d '{"jd":"Java 后端"}'    # 201
-curl $H -X POST $B/mock-interviews/$SID/answers -d '{"answer":"..."}'  # 200
-curl $H -X POST $B/mock-interviews/$SID/report               # 201，重复仍 201
+JD='我们正在招聘 Java 后端开发实习生，要求熟悉 Spring Boot、MyBatis，了解 MySQL 索引优化与 Redis 缓存，能够参与订单与支付模块的接口开发，具备良好的沟通能力和团队协作意识，每周到岗四天以上，实习期六个月。'
+A='我用 Spring Boot 做过订单模块，用 MyBatis 写分页查询，给订单号加了联合索引，QPS 从 200 提到 800。'
+
+# M1 上传：multipart 只带身份头，Content-Type 交给 curl（由它带 boundary）
+curl -s -o /dev/null -w 'upload        %{http_code}\n' -H "$S" -F file=@resume.pdf $B/resumes
+# 201 {"status":"PENDING_CONFIRM", ...}
+
+# M1 确认：请求体是 resumeId + 四类内容字段
+curl -s -w '\nconfirm       %{http_code}\n' -H "$S" -H 'Content-Type: application/json' \
+  -X POST $B/resumes/confirm \
+  -d '{"education":[{"school":"XX大学"}],"skills":["Java","Spring Boot"],"projects":[],"internships":[]}'
+# 200 {"status":"CONFIRMED", "skillCount":2}
+
+# M2 答满 30 题（每题一次 PUT；选项 1-4 轮换，避免六维同分）
+for q in $(seq 1 30); do
+  curl -s -o /dev/null -H "$S" -H 'Content-Type: application/json' \
+    -X PUT $B/holland/answers -d "{\"questionId\":$q,\"option\":$(( q % 4 + 1 ))}"
+done
+# 每题 200
+
+# M2 提交（端点不带 body）；随后重复提交
+curl -s -w '\nsubmit        %{http_code}\n' -H "$S" -X POST $B/holland/submissions
+# 201 {"scores":{"R":60,"I":40,"A":73,"S":27,"E":60,"C":40}, "profile":{...}}
+curl -s -o /dev/null -w 'duplicate     %{http_code}\n' -H "$S" -X POST $B/holland/submissions
+# 409 QUIZ_DUPLICATE_SUBMIT
+curl -s -o /dev/null -w 'profile       %{http_code}\n' -H "$S" $B/holland/profile
+# 200
+curl -s -o /dev/null -w 'regenerate    %{http_code}\n' -H "$S" -X POST $B/holland/profile/regenerate
+# 200
+
+# M3 推荐；失效外链必须用 J003（J001 是可达的，返 200）
+curl -s -o /dev/null -w 'jobs          %{http_code}\n' -H "$S" $B/jobs/recommendations
+# 200 isDemo=true
+curl -s -w '\nJ003          %{http_code}\n' -H "$S" $B/jobs/J003/link
+# 404 JOB_LINK_INVALID + retryKeyword / retryUrl
+curl -s -o /dev/null -w 'J001          %{http_code}\n' -H "$S" $B/jobs/J001/link
+# 200（对照用，不要当失效链接演示）
+
+# M5 起会话（字段名是 jdText，且 ≥50 字）→ 5 题作答 → 报告（幂等）
+SID=$(curl -s -H "$S" -H 'Content-Type: application/json' -X POST $B/mock-interviews \
+  -d "{\"jdText\":\"$JD\"}" | sed -n 's/.*"sessionId":"\([^"]*\)".*/\1/p')
+# 201，SID 形如 mi_20261204_171122_001，totalQuestions=5
+for q in 1 2 3 4 5; do
+  curl -s -o /dev/null -H "$S" -H 'Content-Type: application/json' \
+    -X POST $B/mock-interviews/$SID/answers -d "{\"questionId\":$q,\"answerText\":\"$A\"}"
+done
+# 每题 200；第 5 题返回 hasNextQuestion=false
+curl -s -w '\nreport        %{http_code}\n' -H "$S" -X POST $B/mock-interviews/$SID/report
+# 201 {"status":"ARCHIVED","totalScore":64,"dimensionScores":{...}}
+curl -s -o /dev/null -w 'report again  %{http_code}\n' -H "$S" -X POST $B/mock-interviews/$SID/report
+# 201（幂等，不重复建档案）
 ```
 
-完整自动化复现脚本共 24 次调用，覆盖 19 条 AC，附于第 11 周交付包（`smoke-mvp1.py`）。
+**四类常见错误写法（都实测过，出现即说明命令抄错）**
+
+| 写法 | 实际返回 | 原因 |
+|---|---|---|
+| 上传带 `-H 'Content-Type: application/json'` 又用 `-F file=@` | `500 INTERNAL_ERROR` | 显式头覆盖了 multipart 的 boundary，Spring 取不到 `MultipartFile` |
+| 确认传 `{"confirmed":true}` | `422 NO_VALID_FIELD` | 请求体只有 `resumeId` + `education/skills/projects/internships`，没有 `confirmed` 字段 |
+| 未答题直接 `POST /holland/submissions` | `422 QUIZ_INCOMPLETE`，`missing` 列出 1–30 | 需先 30 次 `PUT /holland/answers`；提交端点本身不带 body |
+| 起会话传 `{"jd":"..."}` | `400 JD_REQUIRED` | 字段名是 `jobId` / `jdText`，且 `jdText` ≥ 50 字 |
+
+上表返回码与 A.3 注释中的返回码，均为 2026-12-04 在本机逐条实跑所得，不是预期值。
