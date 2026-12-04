@@ -23,7 +23,7 @@
 | 数据库就绪（运行方式 + 初始化） | **演示不需要数据库**：默认 profile 排除 `DataSourceAutoConfiguration` 与 MyBatis-Plus 自动配置，数据层走内存仓储；**仓库未引入 H2**，测试全部用 Mockito/mock，不连库 | `src/main/resources/application.yml`（`spring.autoconfigure.exclude`）；`pom.xml` 无 H2 依赖；`MybatisProfileRepositoryTest` 用 mock Mapper |
 | 端口占用情况 | **8080**，实测已监听 | `server.port: 8080`；`curl :8080/api/v1/resumes/current` → 200 |
 | 演示数据就绪（seed 结果） | **无需 seed**：岗位库（J001 可达 / J003 失效，均带 `isDemo`）、霍兰德 30 题题库、面经 6 条随启动加载 | `JobCatalog`、`InterviewNoteListAC1Test`；`GET /jobs/recommendations` 返回 `isDemo=true` |
-| 回滚方式 | 代码回滚：`git fetch --tags && git reset --hard mvp1-demo`，实测 HEAD 回到 `266b2637`、`git status --short` 为空，约 2 秒。前端重建：`cd frontend && npm ci && npm run build`，实测 217 包、9.74 s、`dist` 8 文件 1.4 MB。数据重置：默认 profile 不连库（内存仓储，进程重启即恢复初始数据），无需执行 SQL。环境重建：`mvn -B spring-boot:run`，实测起在 8080。 | `docs/demo/mvp1-rollback.md` 第 1、2、5 节；A（代码回滚）、B（前端重建）两层实测通过，C（数据重置，需 MySQL）、D（验收机环境重建）在该文档中标「未验证」，如实登记、不代填 |
+| 回滚方式 | 代码回滚：`git fetch --tags && git reset --hard mvp1-demo`，实测 HEAD 回到 `266b2637`、`git status --short` 为空，约 2 秒。前端重建：`cd frontend && npm ci && npm run build`，实测 217 包、9.74 s、`dist` 8 文件 1.4 MB。数据重置：默认 profile 不连库（内存仓储，进程重启即恢复初始数据），无需执行 SQL。环境重建：`mvn -B spring-boot:run`，本机实测起在 8080（D 层「验收机环境」未验证）。 | `docs/demo/mvp1-rollback.md` 第 1、2、5 节；A（代码回滚）、B（前端重建）两层实测通过，C（数据重置，需 MySQL）、D（验收机环境重建）在该文档中标「未验证」，如实登记、不代填 |
 
 > 填写责任：被验收方提供，验收方核实。跑不起来如实记「阻塞」，补丁列 P0，不得跳过自检。
 
@@ -176,7 +176,7 @@ A='我用 Spring Boot 做过订单模块，用 MyBatis 写分页查询，给订�
 curl -s -o /dev/null -w 'upload        %{http_code}\n' -H "$S" -F file=@resume.pdf $B/resumes
 # 201 {"status":"PENDING_CONFIRM", ...}
 
-# M1 确认：请求体是 resumeId + 四类内容字段
+# M1 确认：请求体是四类内容字段（resumeId 可省略，默认取当前简历）
 curl -s -w '\nconfirm       %{http_code}\n' -H "$S" -H 'Content-Type: application/json' \
   -X POST $B/resumes/confirm \
   -d '{"education":[{"school":"XX大学"}],"skills":["Java","Spring Boot"],"projects":[],"internships":[]}'
