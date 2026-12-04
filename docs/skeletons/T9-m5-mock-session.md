@@ -21,7 +21,7 @@ M5 严格不调用大模型，使用本地题库与关键词匹配评分（FR-5 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <studentNo>`
 - Body：
 
 ```json
@@ -76,7 +76,7 @@ M5 严格不调用大模型，使用本地题库与关键词匹配评分（FR-5 
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <studentNo>`
 - Path：`sessionId` 必须属于当前登录学生，且会话状态为 `IN_PROGRESS`。
 - Body：
 
@@ -147,7 +147,7 @@ M5 严格不调用大模型，使用本地题库与关键词匹配评分（FR-5 
 
 ## 4. POST `/api/v1/mock-interviews/{sessionId}/report` 生成并归档报告
 
-**请求**：Header 带 JWT，Body 无（以服务端已保存的全部作答记录为准，不重复上传答案）。
+**请求**：Header 带 X-Student-Id，Body 无（以服务端已保存的全部作答记录为准，不重复上传答案）。
 
 ### 4.1 `201 Created` 成功 Mock（AC-3，总分 + 四维分）
 

@@ -44,7 +44,7 @@
 - **问题类型**：模板性幻觉（照通用后端惯例补鉴权，未对照本项目的身份方案）
 - **影响 AC**：M1–M8 的失败响应描述与身份头契约（`X-Student-Id`）；验收方按 401 造用例会得到 200，反而判我们「错误码不符」。
 - **证伪方式**：`StudentIdentity.resolve()` 的实际行为是缺省回落 `demo-student`，不抛 401；12-02 的 `403fc6c0`、`f1a6a1bb`、`742987c2` 三笔提交已统一移除 401/JWT 残留；`docs/acceptance/spec-badpoints.md` 第 2 条记录的是同一处矛盾的文档侧表现。
-- **处置与回写**：已回写（12-02 main 已统一为 `X-Student-Id` 口径）。`docs/skeletons/T6-m3-recommend.md` L69 已由 #188 处理；`docs/skeletons/T11-m7-notes.md` 的同类 JWT/401 残留由 #189 处理（该 PR 尚未合并），不在本条重复。
+- **处置与回写**：已回写（12-02 main 已统一为 `X-Student-Id` 口径）。`docs/skeletons/T6-m3-recommend.md` L69 已由 #188 处理；`docs/skeletons/T11-m7-notes.md` 的同类 JWT/401 残留由 #189 处理（已 Squash 合并）；`docs/skeletons/T9-m5-mock-session.md`、`docs/skeletons/T10-m6-reminder.md` 共六处由 #192 处理，不在本条重复。
 
 ## 汇总
 
