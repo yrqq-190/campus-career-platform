@@ -20,7 +20,7 @@ M6 不记录面试结果、不算匹配度；5 次触发 = 4 个前置节点（�
 
 **请求**
 
-- Header：`Authorization: Bearer <JWT>`
+- Header：`X-Student-Id: <studentNo>`
 - Body：
 
 ```json
@@ -229,7 +229,7 @@ M6 不记录面试结果、不算匹配度；5 次触发 = 4 个前置节点（�
 
 ## 4. GET `/api/v1/interviews/{interviewId}/reminders` 查询提醒任务状态
 
-Header 带 JWT，无 Body。`sendStatus` 取 `PENDING / SENT / FAILED`；`FAILED` 时带 `retryCount` 与 `lastError`（AC-6）。
+Header 带 X-Student-Id，无 Body。`sendStatus` 取 `PENDING / SENT / FAILED`；`FAILED` 时带 `retryCount` 与 `lastError`（AC-6）。
 
 ### 4.1 `200 OK` 成功 Mock（含 SENT / FAILED，评审意见 2：FAILED 中间态）
 
@@ -299,7 +299,7 @@ sequenceDiagram
 
 ## 5. GET `/api/v1/interviews/{interviewId}/calendar` 导出 `.ics`
 
-Header 带 JWT，无 Body。`Content-Type: text/calendar; charset=utf-8`，Body 为 `.ics` 文件流；仅做导出，不参与站内提醒（FR-4 / Non-Goals）。
+Header 带 X-Student-Id，无 Body。`Content-Type: text/calendar; charset=utf-8`，Body 为 `.ics` 文件流；仅做导出，不参与站内提醒（FR-4 / Non-Goals）。
 
 ### 5.1 `200 OK` 成功 Mock（`.ics` 文件流）
 
