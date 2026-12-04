@@ -68,7 +68,7 @@
 | M1-AC-9 | M1 | AC-9 | 异常 | 失败时现有档案不被破坏 | 全部 M1 端点 | 待填 |
 | M2-AC-1 | M2 画像 | AC-1 | 正常 | 答完 30 题得六维分数 | `POST /api/v1/holland/submissions` | 待填 |
 | M2-AC-2 | M2 | AC-2 | 正常 | 画像四项输出齐全 | `GET /api/v1/holland/profile` | 待填 |
-| M2-AC-3 | M2 | AC-3 | 正常 | 重新生成后旧画像被替换 | `POST /api/v1/holland/sessions` | 待填 |
+| M2-AC-3 | M2 | AC-3 | 正常 | 重新生成后旧画像被替换 | `POST /api/v1/holland/profile/regenerate` | 待填 |
 | M2-AC-4 | M2 | AC-4 | 边界 | 中途退出可续答 | `PUT /api/v1/holland/answers` | 待填 |
 | M2-AC-5 | M2 | AC-5 | 边界 | 技能缺失时返回降级标记 `PROFILE_SKILL_MISSING` | `GET /api/v1/holland/profile` | 待填 |
 | M2-AC-6 | M2 | AC-6 | 异常 | 未答完提交 → 422 `QUIZ_INCOMPLETE` | `POST /api/v1/holland/submissions` | 待填 |
