@@ -58,7 +58,7 @@
 | M2-AC-5 | 可演示（测试） | 技能缺失记降级标记 | `ProfileControllerTest#skillGapsIsMarkerWhenSkillsEmpty` | 待验收方 |
 | M2-AC-6 | 可演示（实测） | 未答完提交 → 422 | 少答一题提交 → **422** `QUIZ_INCOMPLETE` | 待验收方 |
 | M2-AC-7 | 可演示（实测） | 重复提交 → 409 | 二次提交 → **409** `QUIZ_DUPLICATE_SUBMIT`（此前无自动化用例，本次实测补上） | 待验收方 |
-| M2-AC-8 | **未实现** | 计分无法回溯 → 500 | 仅 `ProfileExceptionAdvice` 兜底，无触发路径（`HollandScorer` 自注「该分支在 T5 接」） | 待验收方 |
+| M2-AC-8 | 可演示（测试） | 计分无法回溯 → 500 | `ProfileSynthesizerTest#untraceableScoresRejected`（构造每维 4 条 trace 断言抛 `ScoreNotTraceableException`）；链路三处校验：`QuizService` 提交前、`ProfileSynthesizer` 合成前、`ProfileExceptionAdvice` 映射 500。正常请求不可达，需构造损坏数据 | 待验收方 |
 | M3-AC-1 | 可演示（实测） | 卡片展示命中技能理由 | `GET /api/v1/jobs/recommendations` → **200**，`reason="命中技能：Java、Spring Boot"` | 待验收方 |
 | M3-AC-2 | 可演示（测试） | 无技能 → 空态标记 | `JobRecommendationControllerTest#noSkillsMarksProfileSkillMissing` | 待验收方 |
 | M3-AC-3 | 可演示（实测） | 外链失效 → 404 + 重检入口 | `GET /api/v1/jobs/J003/link` → **404** `JOB_LINK_INVALID`，带 `retryKeyword`、`retryUrl` | 待验收方 |
@@ -97,9 +97,7 @@
 | M8-AC-6 | **未实现** | 越权 → 403 | `ErrorCode` 无 `DASHBOARD_FORBIDDEN` | 待验收方 |
 | M8-AC-7 | **未实现** | 分区失败可重试 | 同上 | 待验收方 |
 
-**汇总**：54 条中可演示 **29** 条（实测 19 + 测试覆盖 10）、未实现 **22** 条、不演示 **3** 条。按模块：M1 9/9、M2 7/8、M3 5/5、M4 0/5、M5 5/6、M6 0/9、M7 3/5、M8 0/7。
-
-> 填写责任：验收方填并下结论。无证据不通过；AC 歧义记入 `spec-badpoints.md`。
+**汇总**：54 条中可演示 **30** 条（实测 19 + 测试覆盖 11）、未实现 **21** 条、不演示 **3** 条。按模块：M1 9/9、M2 8/8、M3 5/5、M4 0/5、M5 5/6、M6 0/9、M7 3/5、M8 0/7。
 
 ## 5. PR 闭环检查
 
@@ -125,7 +123,15 @@
 
 | 编号 | 现象 | 优先级（P0/P1/P2） | 怎么算修好 | 负责人 |
 |---|---|---|---|---|
-| 待填 | 待填 | 待填 | 待填 | 待填 |
+| P1-01 | Mapper 层没有自动化 SQL 测试；索引第 4 节第 14 条曾称 #154 已补 | 待验收方定 | 补 `HollandProfileMapperSqlTest`；或按选项 2 如实标注（#195 已做）并登记 MVP2 | 贾小舒 |
+| P1-02 | `seed.sql` 无 `application` 记录，mysql profile 下 M5 会被 `JD_REQUIRED` 挡住 | 待验收方定 | 补 1 条 `application`，或在演示脚本里把投递步骤前移 | 赵蔚 |
+| P1-03 | M4 投递登记未实现，全仓无 `ApplicationController` | 待验收方定 | 实现 `POST /api/v1/applications` 与 `PATCH /{id}`，跑通 AC-1/2/3/5 | 赵蔚 |
+| P1-04 | M6 面试登记与多级提醒未实现，无 `.ics` 导出 | 待验收方定 | 实现登记/改期/取消与导出，跑通 AC-1～9 | 卢果 |
+| P1-05 | M8 看板未实现，`/api/v1/dashboard` 无映射 | 待验收方定 | 实现四分区聚合，跑通 AC-1/2/3/4/6/7；AC-5 写豁免 | 熊尚华 |
+| P1-06 | `expected_industry` 用 `VARCHAR(128)`，与另三个 JSON 字段不一致（Issue #175） | 待验收方定 | 改 `JSON`，同步 mapper、仓储、测试与 architecture 4.2.4 响应体 | 贾小舒 |
+| P1-07 | 意向城市与期望行业无写入端点（Issue #136） | 待验收方定 | 新增 `PUT /api/v1/holland/profile/intent`，补 spec 写入约定 | 贾小舒 |
+| P2-01 | 自检清单第 3 节第 2 条对新学号断言 `isDemo` 不成立 | 待验收方定 | 改为断言 `items=[]` + `status=PROFILE_SKILL_MISSING` | 卢果 |
+
 
 > 填写责任：验收方定项与优先级，被验收方认领负责人。
 
