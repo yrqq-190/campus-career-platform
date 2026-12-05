@@ -12,7 +12,7 @@
 - **问题类型**：虚构证据（引用仓库里不存在的文件，并把复查结论挂在它上面）
 - **影响 AC**：M2 AC-3（重新生成整体替换）与 #154 的落库证据链；验收表第 4 节 AC-3 现为「待验」，验收方若按索引取证据会查不到任何 SQL 测试。
 - **证伪方式**：`git ls-files | grep HollandProfileMapperSqlTest` 在 main 上 0 命中；实际存在的是 `src/test/java/com/campus/career/holland/profile/MybatisProfileRepositoryTest.java`（10,821 B），其类注释第 36–40 行自述「本类不覆盖 SQL 本身……没有自动化 SQL 测试，真库执行留到 D4 联调」。评审原文 `docs/review/pr-154.md` 第 24 行也只是「类注释称……但 PR 内无该类」，并没有说后续补上了这个类。
-- **处置与回写**：待回写。索引第 14 条应改为「复查依据是手工 H2 脚本，main 上无自动化 SQL 测试」；`mvp1-patch-list.md` 已登记 P1-01「补 Mapper SQL 自动化测试」（本 PR）。处置人：陈雪，在下一轮索引同步时改；本条不阻塞合并。
+- **处置与回写**：已回写（#195）。索引第 3 节 #154 行与第 4 节第 14 条均改为「整改按选项 2 删注释、如实标注 SQL 未在真实库执行；复查依据是手工 H2 脚本，main 上无自动化 SQL 测试」，并把这一行的 `KST` 误标改回 UTC；`mvp1-patch-list.md` 已登记 P1-01「补 Mapper SQL 自动化测试」。本条不阻塞合并。
 
 ## 2. 两个群昵称被并成一个 GitHub 账号
 
@@ -44,13 +44,13 @@
 - **问题类型**：模板性幻觉（照通用后端惯例补鉴权，未对照本项目的身份方案）
 - **影响 AC**：M1–M8 的失败响应描述与身份头契约（`X-Student-Id`）；验收方按 401 造用例会得到 200，反而判我们「错误码不符」。
 - **证伪方式**：`StudentIdentity.resolve()` 的实际行为是缺省回落 `demo-student`，不抛 401；12-02 的 `403fc6c0`、`f1a6a1bb`、`742987c2` 三笔提交已统一移除 401/JWT 残留；`docs/acceptance/spec-badpoints.md` 第 2 条记录的是同一处矛盾的文档侧表现。
-- **处置与回写**：已回写（12-02 main 已统一为 `X-Student-Id` 口径）。`docs/skeletons/T6-m3-recommend.md` L69 已由 #188 处理；`docs/skeletons/T11-m7-notes.md` 的同类 JWT/401 残留由 #189 处理（已 Squash 合并）；`docs/skeletons/T9-m5-mock-session.md`、`docs/skeletons/T10-m6-reminder.md` 共六处由 #192 处理，不在本条重复。
+- **处置与回写**：已回写（12-02 main 已统一为 `X-Student-Id` 口径）。`docs/skeletons/T6-m3-recommend.md` L69 已由 #188 处理；`docs/skeletons/T11-m7-notes.md` 的同类 JWT/401 残留由 #189 处理（已 Squash 合并）；`docs/skeletons/T9-m5-mock-session.md`、`docs/skeletons/T10-m6-reminder.md` 共六处由 #193 处理（`35d7813c` 合并），不在本条重复。
 
 ## 汇总
 
 | # | 类型 | 一句话 | 状态 |
 |---|---|---|---|
-| 1 | 虚构证据 | 索引称补了 `HollandProfileMapperSqlTest`，仓库无此类 | 待回写（陈雪下一轮索引同步；不阻塞合并） |
+| 1 | 虚构证据 | 索引称补了 `HollandProfileMapperSqlTest`，仓库无此类 | 已回写（#195） |
 | 2 | 实体误认 | 昵称当 login，误判 #173 缺第二评审人 | 已回写（#186） |
 | 3 | 状态过期 | 索引把 #146/#173 记成 open | 已回写（#183、`397bef6e`、#186） |
 | 4 | 跨文件漂移 | 验收表写「#154 未合并」 | 已回写（#183） |
