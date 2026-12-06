@@ -10,9 +10,9 @@
 
 - **原表述**：`docs/review/index.md` 第 4 节第 14 条写「#154 的复查结论由『整改』转为通过：整改补 `HollandProfileMapperSqlTest`（H2 MySQL 模式），陈雪复查后 APPROVE，12-01 23:30（+08:00）合并」。
 - **问题类型**：虚构证据（引用仓库里不存在的文件，并把复查结论挂在它上面）
-- **影响 AC**：M2 AC-3（重新生成整体替换）与 #154 的落库证据链；验收表第 4 节 AC-3 现为「待验」，验收方若按索引取证据会查不到任何 SQL 测试。
+- **影响 AC**：M2 AC-3（重新生成整体替换）与 #154 的落库证据链。第 11 周 `docs/acceptance/mvp1-acceptance.md` 第 4 节 M2-AC-3 现为「可演示（实测）」（第 56 行），第 10 周 `docs/acceptance/w10-acceptance.md` 第三节 AC-3 仍为「待验」，两表口径不同；但该 AC 的实测证据只有 `POST /holland/profile/regenerate → 200`，验收方若按索引第 14 条去找 SQL 测试会 0 命中。
 - **证伪方式**：`git ls-files | grep HollandProfileMapperSqlTest` 在 main 上 0 命中；实际存在的是 `src/test/java/com/campus/career/holland/profile/MybatisProfileRepositoryTest.java`（10,821 B），其类注释第 36–40 行自述「本类不覆盖 SQL 本身……没有自动化 SQL 测试，真库执行留到 D4 联调」。评审原文 `docs/review/pr-154.md` 第 24 行也只是「类注释称……但 PR 内无该类」，并没有说后续补上了这个类。
-- **处置与回写**：已回写（#195，待合入 main）。索引第 3 节 #154 行与第 4 节第 14 条均改为「整改按选项 2 删注释、如实标注 SQL 未在真实库执行；复查依据是手工 H2 脚本，main 上无自动化 SQL 测试」，并把这一行的 `KST` 误标改回 UTC；`mvp1-patch-list.md` 已登记 P1-01「补 Mapper SQL 自动化测试」。本条不阻塞合并。
+- **处置与回写**：已回写（#195）。索引第 3 节 #154 行与第 4 节第 14 条均改为「整改按选项 2 删注释、如实标注 SQL 未在真实库执行；复查依据是手工 H2 脚本，main 上无自动化 SQL 测试」，并把这一行的 `KST` 误标改回 UTC；`mvp1-patch-list.md` 已登记 P1-01「补 Mapper SQL 自动化测试」。本条不阻塞合并。
 
 ## 2. 两个群昵称被并成一个 GitHub 账号
 
@@ -50,7 +50,7 @@
 
 | # | 类型 | 一句话 | 状态 |
 |---|---|---|---|
-| 1 | 虚构证据 | 索引称补了 `HollandProfileMapperSqlTest`，仓库无此类 | 已回写（#195，待合入 main） |
+| 1 | 虚构证据 | 索引称补了 `HollandProfileMapperSqlTest`，仓库无此类 | 已回写（#195） |
 | 2 | 实体误认 | 昵称当 login，误判 #173 缺第二评审人 | 已回写（#186） |
 | 3 | 状态过期 | 索引把 #146/#173 记成 open | 已回写（#183、`397bef6e`、#186） |
 | 4 | 跨文件漂移 | 验收表写「#154 未合并」 | 已回写（#183） |
