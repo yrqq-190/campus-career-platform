@@ -7,9 +7,10 @@
 | 项目 | 内容 |
 |---|---|
 | 被验收方 | A 组（陈雪、贾小舒、赵蔚、卢果、颜睿卿、熊尚华） |
-| 验收方 | 第六组 |
-| 验收日期 | 2026-12-04，交付前逐条实跑校验；正式交叉验收日由课程助教排班确定（主干暂无 `week11-roles.md`，落档后补） |
+| 验收方 | 第六组；验收人 **李昕彤**（`Eternity1022`），记录人 **钱斓轩**（`Ransoo-1019`） |
+| 验收日期 | **2026-12-06 21:00（现场交叉验收）**，现场记录留存时间戳 2026-12-06 13:14 GMT；2026-12-04 为交付前自检实跑日期 |
 | 仓库 | https://github.com/yrqq-190/campus-career-platform（main） |
+| 演示基线 | 验收时远端 `main` = `0985922`；现场按 `mvp1-demo` 标签（`266b2637`）`git reset --hard` 后运行；自检材料取自 `83a9a04`。`0985922` 与 `266b2637` 之间仅 `docs/`、`spec/`、`CLAUDE.md` 提交，`src/` 无差异 |
 | MVP1 范围 | 见 `spec/mvp1-scope.md` |
 | 演示形态 | 纯后端 API：逐步展示 HTTP 状态码与响应体作证据（不补前端业务页面） |
 
@@ -31,7 +32,18 @@
 
 | 步骤 | 操作 | 预期 | 实际 | 证据 | 结论 |
 |---|---|---|---|---|---|
-| 1 | 待填 | 待填 | 待填 | 待填 | 待填 |
+| 1 | 现场冷启动 `mvn spring-boot:run` | 服务启动并监听 8080 | TXT 记录先执行 `git reset --hard mvp1-demo`（`266b2637`），再启动服务；随后上传返回 201，确认服务已在 8080 运行 | 《验收演示.txt》 | 通过 |
+| 2 | 上传简历 `test.pdf` | 201 + `PENDING_CONFIRM` | HTTP **201**；`requestId=d876e7c2`；`status=PENDING_CONFIRM`；education、skills、projects、internships 四类字段均返回 | TXT；requestId `d876e7c2` | 通过 |
+| 3 | 确认简历 | 200 + `CONFIRMED` | HTTP **200**；`requestId=8a391cd3`；`status=CONFIRMED`；`skillCount=4` | TXT；requestId `8a391cd3` | 通过 |
+| 4 | 作答 30 题 | 30 次 PUT 均完成 | 循环执行 1–30 题，终端输出「30题已答完」；逐题响应被管道丢弃，未保留每题状态码 | TXT | 部分验证 |
+| 5 | 提交画像 | 返回六维分数 | HTTP **201**；`requestId=909800a6`；R/I/A/S/E/C 均为 33；返回四个方向及技能缺口；`cities=[]`、`industries=[]` | TXT；requestId `909800a6` | 通过 |
+| 6 | 推荐列表 | 200 + 命中理由 + 演示标识 | HTTP **200**；`requestId=8ab582fd`；J001 命中 Java、SQL、Spring Boot；J001/J003 均 `isDemo=true`；J003 `linkStatus=INVALID` | TXT；requestId `8ab582fd` | 通过 |
+| 7 | 失效外链 J003 | 404 `JOB_LINK_INVALID` + 重检信息 | HTTP **404**；`requestId=e5571ca9`；返回 `JOB_LINK_INVALID`、`retryKeyword` 与 `retryUrl` | TXT；requestId `e5571ca9` | 通过 |
+| 8 | 可达外链 J001（对照） | 200 + `sourceUrl` | HTTP **200**；`requestId=bd15da84`；返回 `jobId=J001` 与 `sourceUrl` | TXT；requestId `bd15da84` | 通过 |
+| 9 | TXT 格式拦截 | 415 格式不支持 | 抽查备用步骤，现场未执行、未留存截图；改以自动化证据核对（`ResumeControllerTest.java:77-102`） | 无现场截图 | 未验证（改以测试证据） |
+| 10 | 空 JD 拦截 | 400 `JD_REQUIRED` | 抽查备用步骤，现场未执行、未留存截图；改以自动化证据核对（`MockInterviewStartAC4Test.java:30-48`） | 无现场截图 | 未验证（改以测试证据） |
+
+> 现场记录：验收演示 TXT 与两张 PowerShell 结果截图，时间戳 2026-12-06 13:14 GMT。第 4 步逐题响应未留存、第 9/10 步未执行，均如实登记，不代填为通过。
 
 > 填写责任：验收方记录人填。
 
@@ -42,98 +54,145 @@
 
 | AC | 演示状态 | 预期 | 实际 / 证据 | 结论 |
 |---|---|---|---|---|
-| M1-AC-1 | 可演示（实测） | 完整链路解析成功 | `POST /api/v1/resumes` → **201**，`data.status=PENDING_CONFIRM`，四类字段均为数组 | 待验收方 |
-| M1-AC-2 | 可演示（实测） | 确认后写入并在下游生效 | `POST /resumes/confirm` → **200**；随后 `GET /resumes/current` → **200**，内容一致 | 待验收方 |
-| M1-AC-3 | 可演示（实测） | 超过 10MB → 413 | 11MB PDF → **413** `RESUME_TOO_LARGE` | 待验收方 |
-| M1-AC-4 | 可演示（测试） | 四类字段部分为空仍成功 | `ResumeParseFallbackControllerTest#ac4EmptyCategoriesReturned` | 待验收方 |
-| M1-AC-5 | 可演示（实测） | 格式不支持 → 415 | txt 文件 → **415** `RESUME_FORMAT_UNSUPPORTED` | 待验收方 |
-| M1-AC-6 | 可演示（测试） | 30s×3 次后 504 | `ResumeParseFallbackControllerTest#ac6Timeout`（桩提速，非真等 92 秒） | 待验收方 |
-| M1-AC-7 | 可演示（测试） | 模型输出不合法 → 502 | `#ac7NaturalLanguage`、`#ac7MissingRequiredField` | 待验收方 |
-| M1-AC-8 | 可演示（测试） | 未抽到有效字段 → 422 | `#ac8NoValidField` | 待验收方 |
-| M1-AC-9 | 可演示（测试） | 失败时档案不被破坏 | `#ac9ArchiveUntouched` | 待验收方 |
-| M2-AC-1 | 可演示（实测） | 答完 30 题得六维分数 | `POST /api/v1/holland/submissions` → **201**，`scores={"R":60,"I":40,"A":73,"S":27,"E":60,"C":40}` | 待验收方 |
-| M2-AC-2 | 可演示（实测） | 画像四项输出齐全 | `GET /api/v1/holland/profile` → **200** | 待验收方 |
-| M2-AC-3 | 可演示（实测） | 重新生成替换旧画像 | `POST /api/v1/holland/profile/regenerate` → **200**（总表端点列写错，见附录 A.2） | 待验收方 |
-| M2-AC-4 | 可演示（测试） | 中途退出可续答 | `QuizControllerTest#resumeFromSeventeenth` | 待验收方 |
-| M2-AC-5 | 可演示（测试） | 技能缺失记降级标记 | `ProfileControllerTest#skillGapsIsMarkerWhenSkillsEmpty` | 待验收方 |
-| M2-AC-6 | 可演示（实测） | 未答完提交 → 422 | 少答一题提交 → **422** `QUIZ_INCOMPLETE` | 待验收方 |
-| M2-AC-7 | 可演示（实测） | 重复提交 → 409 | 二次提交 → **409** `QUIZ_DUPLICATE_SUBMIT`（此前无自动化用例，本次实测补上） | 待验收方 |
-| M2-AC-8 | 可演示（测试） | 计分无法回溯 → 500 | `ProfileSynthesizerTest#untraceableScoresRejected`（构造每维 4 条 trace 断言抛 `ScoreNotTraceableException`）；链路三处校验：`QuizService` 提交前、`ProfileSynthesizer` 合成前、`ProfileExceptionAdvice` 映射 500。正常请求不可达，需构造损坏数据 | 待验收方 |
-| M3-AC-1 | 可演示（实测） | 卡片展示命中技能理由 | `GET /api/v1/jobs/recommendations` → **200**，`reason="命中技能：Java、Spring Boot"` | 待验收方 |
-| M3-AC-2 | 可演示（测试） | 无技能 → 空态标记 | `JobRecommendationControllerTest#noSkillsMarksProfileSkillMissing` | 待验收方 |
-| M3-AC-3 | 可演示（实测） | 外链失效 → 404 + 重检入口 | `GET /api/v1/jobs/J003/link` → **404** `JOB_LINK_INVALID`，带 `retryKeyword`、`retryUrl` | 待验收方 |
-| M3-AC-4 | 可演示（实测） | 演示数据带标识 | 推荐列表响应含 `isDemo=true` | 待验收方 |
-| M3-AC-5 | 可演示（测试） | 技能完整但无命中 → 空态 | `JobRecommendationControllerTest#noMatchKeepsStatusNull` | 待验收方 |
-| M4-AC-1 | **未实现** | 已查看 → 已约面 | 无 `application` 业务包；`application` 表已建但无代码 | 待验收方 |
-| M4-AC-2 | **未实现** | 重复登记 → 409 | 同上 | 待验收方 |
-| M4-AC-3 | **未实现** | 非法状态流转 → 409 | 同上 | 待验收方 |
-| M4-AC-4 | 不演示 | 返回页面不自动变已投递 | 前端仅骨架（#164），无业务页 | 待验收方 |
-| M4-AC-5 | **未实现** | 已投递 → 已约面 | 同 M4-AC-1 | 待验收方 |
-| M5-AC-1 | 可演示（实测） | 成功开启面试 | `POST /api/v1/mock-interviews` → **201**，返回 `sessionId` 与首题 | 待验收方 |
-| M5-AC-2 | 可演示（实测） | 单题作答与评分 | `POST /mock-interviews/{id}/answers` → **200**，`score=100`、`scoreStatus=COMPLETE` | 待验收方 |
-| M5-AC-3 | 可演示（实测） | 生成报告并归档（幂等） | `POST /mock-interviews/{id}/report` → **201**；重复调用仍 **201** | 待验收方 |
-| M5-AC-4 | 可演示（实测） | JD 为空 → 400 | 空 `{}` 请求 → **400** `JD_REQUIRED` | 待验收方 |
-| M5-AC-5 | 可演示（实测） | 极短且零命中 → 低分 | 作答「不知道」→ **200**，`score=0`、`scoreStatus=PARTIAL` | 待验收方 |
-| M5-AC-6 | 不演示 | 网络中断草稿保留 | 前端仅骨架 | 待验收方 |
-| M6-AC-1 | **未实现** | 成功登记面试 | 无 `interview` 业务包 | 待验收方 |
-| M6-AC-2 | **未实现** | 多级提醒 5 个节点 | 无调度实现 | 待验收方 |
-| M6-AC-3 | **未实现** | 复盘提醒 | 同上 | 待验收方 |
-| M6-AC-4 | **未实现** | 导出 `.ics` | 同上 | 待验收方 |
-| M6-AC-5 | **未实现** | 取消后阻断提醒 | 同上 | 待验收方 |
-| M6-AC-6 | **未实现** | 发送失败重试 3 次 | 同上 | 待验收方 |
-| M6-AC-7 | **未实现** | 重复触发幂等 | 同上 | 待验收方 |
-| M6-AC-8 | **未实现** | 无出发时间降级 | 同上 | 待验收方 |
-| M6-AC-9 | **未实现** | 改期后提醒重算 | 同上 | 待验收方 |
-| M7-AC-1 | 可演示（实测） | 筛选实时返回、仅给外链 | `GET /api/v1/interview-notes` → **200**，`total=6`，每项只有 `url` 无正文 | 待验收方 |
-| M7-AC-2 | **未实现** | 外链有效 → 打开原页 | 无 `/interview-notes/{id}/reachability` 端点 | 待验收方 |
-| M7-AC-3 | 可演示（测试） | 无匹配 → 空态不崩 | `InterviewNoteListAC3Test#noMatchReturnsEmpty` | 待验收方 |
-| M7-AC-4 | **未实现** | 外链失效 → 兜底标记 | `linkStatus` 为静态字段，无主动探测 | 待验收方 |
-| M7-AC-5 | 可演示（实测） | 演示数据带标识 | 列表响应每项含 `isDemo` | 待验收方 |
-| M8-AC-1 | **未实现** | 四分区聚合 | 无 `dashboard` 包；`v_dashboard` 视图无代码读取 | 待验收方 |
-| M8-AC-2 | **未实现** | 看板不提供编辑 | 同上 | 待验收方 |
-| M8-AC-3 | **未实现** | 部分分区空态 | 同上 | 待验收方 |
-| M8-AC-4 | **未实现** | 突出两类滞留 | 同上 | 待验收方 |
-| M8-AC-5 | 不演示 | 就业中心只读 | 依赖 MVP2 登录态，结论写「豁免，理由见 `spec/module-08`」 | 待验收方 |
-| M8-AC-6 | **未实现** | 越权 → 403 | `ErrorCode` 无 `DASHBOARD_FORBIDDEN` | 待验收方 |
-| M8-AC-7 | **未实现** | 分区失败可重试 | 同上 | 待验收方 |
+| M1-AC-1 | 可演示（实测） | 完整链路解析成功 | `POST /api/v1/resumes` → **201**，`data.status=PENDING_CONFIRM`，四类字段均为数组 | 通过 |
+| M1-AC-2 | 可演示（实测） | 确认后写入并在下游生效 | `POST /resumes/confirm` → **200**；随后 `GET /resumes/current` → **200**，内容一致 | 通过 |
+| M1-AC-3 | 可演示（实测） | 超过 10MB → 413 | 11MB PDF → **413** `RESUME_TOO_LARGE` | 通过 |
+| M1-AC-4 | 可演示（测试） | 四类字段部分为空仍成功 | `ResumeParseFallbackControllerTest#ac4EmptyCategoriesReturned` | 通过 |
+| M1-AC-5 | 可演示（实测） | 格式不支持 → 415 | txt 文件 → **415** `RESUME_FORMAT_UNSUPPORTED` | 通过 |
+| M1-AC-6 | 可演示（测试） | 30s×3 次后 504 | `ResumeParseFallbackControllerTest#ac6Timeout`（桩提速，非真等 92 秒） | 通过 |
+| M1-AC-7 | 可演示（测试） | 模型输出不合法 → 502 | `#ac7NaturalLanguage`、`#ac7MissingRequiredField` | 通过 |
+| M1-AC-8 | 可演示（测试） | 未抽到有效字段 → 422 | `#ac8NoValidField` | 通过 |
+| M1-AC-9 | 可演示（测试） | 失败时档案不被破坏 | `#ac9ArchiveUntouched` | 通过 |
+| M2-AC-1 | 可演示（实测） | 答完 30 题得六维分数 | `POST /api/v1/holland/submissions` → **201**，`scores={"R":60,"I":40,"A":73,"S":27,"E":60,"C":40}` | 通过 |
+| M2-AC-2 | 可演示（实测） | 画像四项输出齐全 | `GET /api/v1/holland/profile` → **200** | 整改（画像 `cities`/`industries` 为空，四项不齐） |
+| M2-AC-3 | 可演示（实测） | 重新生成替换旧画像 | `POST /api/v1/holland/profile/regenerate` → **200**（总表端点列写错，见附录 A.2） | 通过 |
+| M2-AC-4 | 可演示（测试） | 中途退出可续答 | `QuizControllerTest#resumeFromSeventeenth` | 通过 |
+| M2-AC-5 | 可演示（测试） | 技能缺失记降级标记 | `ProfileControllerTest#skillGapsIsMarkerWhenSkillsEmpty` | 通过 |
+| M2-AC-6 | 可演示（实测） | 未答完提交 → 422 | 少答一题提交 → **422** `QUIZ_INCOMPLETE` | 通过 |
+| M2-AC-7 | 可演示（实测） | 重复提交 → 409 | 二次提交 → **409** `QUIZ_DUPLICATE_SUBMIT`（此前无自动化用例，本次实测补上） | 通过 |
+| M2-AC-8 | 可演示（测试） | 计分无法回溯 → 500 | `ProfileSynthesizerTest#untraceableScoresRejected`（构造每维 4 条 trace 断言抛 `ScoreNotTraceableException`）；链路三处校验：`QuizService` 提交前、`ProfileSynthesizer` 合成前、`ProfileExceptionAdvice` 映射 500。正常请求不可达，需构造损坏数据 | 整改（缺 HTTP 500 贯通证据） |
+| M3-AC-1 | 可演示（实测） | 卡片展示命中技能理由 | `GET /api/v1/jobs/recommendations` → **200**，`reason="命中技能：Java、Spring Boot"` | 通过 |
+| M3-AC-2 | 可演示（测试） | 无技能 → 空态标记 | `JobRecommendationControllerTest#noSkillsMarksProfileSkillMissing` | 通过 |
+| M3-AC-3 | 可演示（实测） | 外链失效 → 404 + 重检入口 | `GET /api/v1/jobs/J003/link` → **404** `JOB_LINK_INVALID`，带 `retryKeyword`、`retryUrl` | 通过 |
+| M3-AC-4 | 可演示（实测） | 演示数据带标识 | 推荐列表响应含 `isDemo=true` | 通过 |
+| M3-AC-5 | 可演示（测试） | 技能完整但无命中 → 空态 | `JobRecommendationControllerTest#noMatchKeepsStatusNull` | 通过 |
+| M4-AC-1 | **未实现** | 已查看 → 已约面 | 无 `application` 业务包；`application` 表已建但无代码 | 整改 |
+| M4-AC-2 | **未实现** | 重复登记 → 409 | 同上 | 整改 |
+| M4-AC-3 | **未实现** | 非法状态流转 → 409 | 同上 | 整改 |
+| M4-AC-4 | 不演示 | 返回页面不自动变已投递 | 前端仅骨架（#164），无业务页 | 整改 |
+| M4-AC-5 | **未实现** | 已投递 → 已约面 | 同 M4-AC-1 | 整改 |
+| M5-AC-1 | 可演示（实测） | 成功开启面试 | `POST /api/v1/mock-interviews` → **201**，返回 `sessionId` 与首题 | 通过 |
+| M5-AC-2 | 可演示（实测） | 单题作答与评分 | `POST /mock-interviews/{id}/answers` → **200**，`score=100`、`scoreStatus=COMPLETE` | 通过 |
+| M5-AC-3 | 可演示（实测） | 生成报告并归档（幂等） | `POST /mock-interviews/{id}/report` → **201**；重复调用仍 **201** | 通过 |
+| M5-AC-4 | 可演示（实测） | JD 为空 → 400 | 空 `{}` 请求 → **400** `JD_REQUIRED` | 通过 |
+| M5-AC-5 | 可演示（实测） | 极短且零命中 → 低分 | 作答「不知道」→ **200**，`score=0`、`scoreStatus=PARTIAL` | 通过 |
+| M5-AC-6 | 不演示 | 网络中断草稿保留 | 前端仅骨架 | 整改（前端仅骨架，无业务页） |
+| M6-AC-1 | **未实现** | 成功登记面试 | 无 `interview` 业务包 | 整改 |
+| M6-AC-2 | **未实现** | 多级提醒 5 个节点 | 无调度实现 | 整改 |
+| M6-AC-3 | **未实现** | 复盘提醒 | 同上 | 整改 |
+| M6-AC-4 | **未实现** | 导出 `.ics` | 同上 | 整改 |
+| M6-AC-5 | **未实现** | 取消后阻断提醒 | 同上 | 整改 |
+| M6-AC-6 | **未实现** | 发送失败重试 3 次 | 同上 | 整改 |
+| M6-AC-7 | **未实现** | 重复触发幂等 | 同上 | 整改 |
+| M6-AC-8 | **未实现** | 无出发时间降级 | 同上 | 整改 |
+| M6-AC-9 | **未实现** | 改期后提醒重算 | 同上 | 整改 |
+| M7-AC-1 | 可演示（实测） | 筛选实时返回、仅给外链 | `GET /api/v1/interview-notes` → **200**，`total=6`，每项只有 `url` 无正文 | 通过 |
+| M7-AC-2 | **未实现** | 外链有效 → 打开原页 | 无 `/interview-notes/{id}/reachability` 端点 | 整改 |
+| M7-AC-3 | 可演示（测试） | 无匹配 → 空态不崩 | `InterviewNoteListAC3Test#noMatchReturnsEmpty` | 通过 |
+| M7-AC-4 | **未实现** | 外链失效 → 兜底标记 | `linkStatus` 为静态字段，无主动探测 | 整改 |
+| M7-AC-5 | 可演示（实测） | 演示数据带标识 | 列表响应每项含 `isDemo` | 通过 |
+| M8-AC-1 | **未实现** | 四分区聚合 | 无 `dashboard` 包；`v_dashboard` 视图无代码读取 | 整改 |
+| M8-AC-2 | **未实现** | 看板不提供编辑 | 同上 | 整改 |
+| M8-AC-3 | **未实现** | 部分分区空态 | 同上 | 整改 |
+| M8-AC-4 | **未实现** | 突出两类滞留 | 同上 | 整改 |
+| M8-AC-5 | 不演示 | 就业中心只读 | 依赖 MVP2 登录态，结论写「豁免，理由见 `spec/module-08`」 | 豁免（理由见 `spec/module-08` AC-5） |
+| M8-AC-6 | **未实现** | 越权 → 403 | `ErrorCode` 无 `DASHBOARD_FORBIDDEN` | 整改 |
+| M8-AC-7 | **未实现** | 分区失败可重试 | 同上 | 整改 |
 
-**汇总**：54 条中可演示 **30** 条（实测 19 + 测试覆盖 11）、未实现 **21** 条、不演示 **3** 条。按模块：M1 9/9、M2 8/8、M3 5/5、M4 0/5、M5 5/6、M6 0/9、M7 3/5、M8 0/7。
+**汇总（演示状态，被验收方提供）**：54 条中可演示 **30** 条（实测 19 + 测试覆盖 11）、未实现 **21** 条、不演示 **3** 条。按模块：M1 9/9、M2 8/8、M3 5/5、M4 0/5、M5 5/6、M6 0/9、M7 3/5、M8 0/7。
+
+**汇总（验收方结论，2026-12-06 现场）**：54 条中通过 **28**、整改 **25**、未验证 **0**、豁免 **1**（28 + 25 + 1 = 54）。
+
+- 「可演示」不等于「通过」：M2-AC-2、M2-AC-8 虽可演示，按验收方口径仍记「整改」。
+- 「不演示」不等于「豁免」：M4-AC-4、M5-AC-6 因前端仅骨架、无业务页，按未实现计入「整改」；仅 M8-AC-5 因 `spec/mvp1-scope.md` 明文豁免（依赖 MVP2 登录态，MVP1 以 NFR-3 验收）记「豁免」，不得改记通过或未验证。
+- 第 3 节中未现场执行的步骤（TXT 格式拦截、空 JD 拦截）及逐题响应未留存，对应 AC 改以自动化证据支撑：M1-AC-5 → `ResumeControllerTest.java:77-102`、`ResumeFileValidatorTest.java:51-96`；M5-AC-4 → `MockInterviewStartAC4Test.java:30-48`；M2-AC-1 → 提交端点实测 201 + 六维结果。
 
 > 填写责任：验收方填并下结论。无证据不通过；AC 歧义记入 `spec-badpoints.md`。
 
 ## 5. PR 闭环检查
 
+17 篇记录对应 14 个 PR（#119 / #120 / #121 各两篇）。S4-3 默认采用**严格口径**：只认独立 Agent 评审评论或会话记录；若会上采用宽松口径，则 pr-140、pr-153、pr-155、pr-156、pr-163 的 S4-3 计为通过。
 
-| 检查项 | 结果 | 证据（PR 号 / 记录文件） |
-|---|---|---|
-| 关联 Issue 和 spec/AC | 待填 | 待填 |
-| 测试证据可复现 | 待填 | 待填 |
-| Agent 评审记录存在 | 待填 | 待填 |
-| 人工裁决明确 | 待填 | 待填 |
-| 整改复查记录完整 | 待填 | 待填 |
+| 检查项 | 通过 | 整改 | 未验证 |
+|---|---|---|---|
+| S4-1 关联 Issue / spec / AC | 15 | 2 | 0 |
+| S4-2 测试证据可复现 | 12 | 5 | 0 |
+| S4-3 Agent 评审（严格口径） | 1 | 16 | 0 |
+| S4-4 人工裁决明确 | 13 | 0 | 4 |
+| S4-5 整改复查完整 | 13 | 1 | 3 |
+| **PR 五项整体结论（严格）** | **1** | **16** | **0** |
 
-> 填写责任：验收方填，查 GitHub PR 页面，不靠口述；缺记录标「整改」。
+> 宽松口径对照：PR 五项整体通过 5 篇（pr-140、pr-153、pr-155、pr-156、pr-163），整改 12 篇。最终口径以会上确认为准，未确认前按严格口径记账。
+
+| 记录文件 | PR | 关联 Issue / spec | S4-1 | S4-2 | S4-3 | S4-4 | S4-5 | 结论 | 终态 |
+|---|---|---|---|---|---|---|---|---|---|
+| pr-01.md | #119 | #103；module-01 AC-1/2/6/7/8 拆分，后续由 #127/#140 闭合 | 通过 | 通过 | 整改 | 通过 | 通过 | 整改 | 已合并 `6090b4d3` |
+| pr-02.md | #120 | #105；module-02 AC-1/4/6/7 | 通过 | 通过 | 整改 | 通过 | 通过 | 整改 | 已合并 `36bdbd1d` |
+| pr-03.md | #121 | #106；module-02 AC-2/3/5/8 | 通过 | 通过 | 整改 | 通过 | 通过 | 整改 | 已关闭未合并；代码经 #127 |
+| pr-113.md | #113 | #110；module-03 AC-1/2/3/5 骨架 | 整改 | 整改 | 整改 | 未验证 | 未验证 | 整改 | 已合并 `35ccdeca` |
+| pr-116.md | #116 | #108；module-07 AC-1/3/4/5 骨架 | 通过 | 通过 | 整改 | 通过 | 通过 | 整改 | 已合并 `1f3c547c` |
+| pr-119.md | #119 | #103；公共响应体与 module-01 AC-1/5 | 通过 | 整改 | 整改 | 通过 | 通过 | 整改 | 已合并 `6090b4d3` |
+| pr-120.md | #120 | #105；module-02 AC-1/4/6/7 | 通过 | 整改 | 整改 | 通过 | 未验证 | 整改 | 已合并 `36bdbd1d` |
+| pr-121.md | #121 | #106；module-02 AC-2/3/5/8 | 通过 | 通过 | 整改 | 通过 | 通过 | 整改 | 已关闭未合并；代码经 #127 |
+| pr-124.md | #124 | #114；module-05 契约骨架 | 整改 | 整改 | 整改 | 未验证 | 未验证 | 整改 | 已合并 `6940cdb6` |
+| pr-125.md | #125 | #115；module-06 契约骨架 | 通过 | 整改 | 整改 | 未验证 | 通过 | 整改 | 已合并 `60eda732` |
+| pr-127.md | #127 | #104；module-01 AC-6/7/8/9 | 通过 | 通过 | 整改 | 通过 | 通过 | 整改 | 已合并 `42e994c3` |
+| pr-140.md | #140 | #103；module-01 AC-2/4/8/9 | 通过 | 通过 | **通过** | 通过 | 通过 | **通过** | 已合并 `42c3a683` |
+| pr-153.md | #153 | #152；spec A0/A1/A2/A3/B1/C1 | 通过 | 通过 | 未验证（严）/ 通过（宽） | 通过 | 通过 | 整改 | 已合并 `0ce2e799` |
+| pr-154.md | #154 | #142；module-02 AC-3、NFR-3 | 通过 | 通过 | 未验证（严）/ 通过（宽） | 未验证 | 整改 | 整改 | 已合并 `c1d8311b`，证据链需整改 |
+| pr-155.md | #155 | #110；module-03 AC-1/2/3/5 | 通过 | 通过 | 未验证（严）/ 通过（宽） | 通过 | 通过 | 整改 | 已合并 `e126b1fa` |
+| pr-156.md | #156 | #114；module-05 AC-1/2/4/5 | 通过 | 通过 | 未验证（严）/ 通过（宽） | 通过 | 通过 | 整改 | 已合并 `7dd278a8` |
+| pr-163.md | #163 | #110/#142/#114/#161；module-03、module-02、module-05 契约 | 通过 | 通过 | 未验证（严）/ 通过（宽） | 通过 | 通过 | 整改 | 已合并 `5d5a79e5` |
+
+> 采信依据：PR 页面审批事件、Agent 评论与测试证据需在会议窗口逐项打开复核；本表数值为 2026-12-06 现场核对结果，严格/宽松口径由会上确认后以此表为准。
 
 ## 6. 验收结论（仅验收人填写并署名）
 
-结论：待验收人填写（通过 / 整改 / 阻塞）
+> 转录说明：本节按验收人提供的《第 5 组 MVP1 验收记录（第 3–6 节）》原文转录，**结论与署名一字未改**；被验收方不参与本节定性与措辞。
 
-署名：____________　　日期：____________
+结论：**整改（非阻塞）**
 
-> 本节由验收方填写。被验收方不得自填。
+依据：现场演示记录《验收演示.txt》与两张 PowerShell 结果截图（均 2026-12-06 13:14 GMT）；演示基线见第 1 节。
+
+1. **可运行、演示路径成立，故不判阻塞。** 验收时远端 `refs/heads/main = 098592244fa5bb2102928fec86a8600336796cb9`（与《验收演示.txt》记录一致，`git ls-remote` 已核对）；`mvp1-demo` 标签对象指向 `266b2637`。现场按脚本完成简历上传、确认、30 题作答、画像提交、推荐列表、外链失效/可达对照，均返回预期状态码，未出现数据破坏或启动失败。
+2. **28 条 AC 有可复核证据，但覆盖不完整。** M1 简历解析 9/9、M3 推荐 5/5 现场可演示；M2 与 M5 各缺 1 条；M4 投递 5 条、M6 提醒 9 条、M8 看板 6 条（另 1 条按 spec 豁免）整模块未实现，M7 面经缺 reachability 端点（2 条）。`main@0985922` 的 `src/main/java` 下仍仅 6 个 Controller（Resume / Quiz / Profile / JobRecommendation / MockInterview / InterviewNote），无 Application / Interview / Dashboard，负向判断有扫描证据。
+3. **两条现场证据使结论更明确。** M2-AC-2：画像真实响应中 `"cities":[]`、`"industries":[]`，四项输出不齐全，「整改」成立（不因返回 200 而判通过）。M3-AC-4：推荐列表真实响应含 `"isDemo":true`，现场核对通过。
+4. **PR 闭环未达通过线。** 17 篇记录对应 14 个 PR；S4-3 严格口径通过 1 篇、宽松口径通过 5 篇，口径需会上先定后逐篇落结论。
+5. **待补证项不改变本次结论。** M2-AC-8 仅有计分器单测与 500 映射，缺 `POST /holland/submissions` 贯通 HTTP 500 的现场证据；M5-AC-5 测试仅断言 `score >= 0`，需现场复跑留证。两项维持「整改」，列入会后跟踪。
+
+署名：**李昕彤**　　日期：**2026-12-06**
+
+> 本节由验收方填写并署名，被验收方不得自填「通过」。第 3/4/5 节由验收方记录人（钱斓轩）提供原始记录，被验收方仅做入库转录。
 
 ## 7. 补丁清单
 
 | 编号 | 现象 | 优先级（P0/P1/P2） | 怎么算修好 | 负责人 |
 |---|---|---|---|---|
-| P1-01 | Mapper 层没有自动化 SQL 测试；索引第 4 节第 14 条曾称 #154 已补 | 待验收方定 | 补 `HollandProfileMapperSqlTest`；或按选项 2 如实标注（#195 已做）并登记 MVP2 | 贾小舒 |
-| P1-02 | `seed.sql` 无 `application` 记录，mysql profile 下 M5 会被 `JD_REQUIRED` 挡住 | 待验收方定 | 补 1 条 `application`，或在演示脚本里把投递步骤前移 | 赵蔚 |
-| P1-03 | M4 投递登记未实现，全仓无 `ApplicationController` | 待验收方定 | 实现 `POST /api/v1/applications` 与 `PATCH /{id}`，跑通 AC-1/2/3/5 | 赵蔚 |
-| P1-04 | M6 面试登记与多级提醒未实现，无 `.ics` 导出 | 待验收方定 | 实现登记/改期/取消与导出，跑通 AC-1～9 | 卢果 |
-| P1-05 | M8 看板未实现，`/api/v1/dashboard` 无映射 | 待验收方定 | 实现四分区聚合，跑通 AC-1/2/3/4/6/7；AC-5 写豁免 | 熊尚华 |
-| P1-06 | `expected_industry` 用 `VARCHAR(128)`，与另三个 JSON 字段不一致（Issue #175） | 待验收方定 | 改 `JSON`，同步 mapper、仓储、测试与 architecture 4.2.4 响应体 | 贾小舒 |
-| P1-07 | 意向城市与期望行业无写入端点（Issue #136） | 待验收方定 | 新增 `PUT /api/v1/holland/profile/intent`，补 spec 写入约定 | 贾小舒 |
-| P2-01 | 自检清单第 3 节第 2 条对新学号断言 `isDemo` 不成立 | 待验收方定 | 改为断言 `items=[]` + `status=PROFILE_SKILL_MISSING` | 卢果 |
+| P1-03 | M4 投递登记未实现，全仓无 `ApplicationController` | **P0** | 实现 `POST /api/v1/applications` 与 `PATCH /{id}`，跑通 AC-1/2/3/5 | 赵蔚 |
+| P1-04 | M6 面试登记与多级提醒未实现，无 `.ics` 导出 | **P0** | 实现登记/改期/取消与导出，跑通 AC-1～9 | 卢果 |
+| P1-05 | M8 看板未实现，`/api/v1/dashboard` 无映射 | **P0** | 实现四分区聚合，跑通 AC-1/2/3/4/6/7；AC-5 写豁免 | 熊尚华 |
+| P1-08 | M7 面经缺 `GET /api/v1/interview-notes/{id}/reachability`，AC-2、AC-4 无法验收 | **P0** | 实现可达性探测与失效兜底标记，跑通 AC-2/AC-4 | 颜睿卿 |
+| P1-01 | Mapper 层没有自动化 SQL 测试；索引第 4 节第 14 条曾称 #154 已补 | P1（**已闭合**） | 已按选项 2 如实标注并登记 MVP2，`#195`（commit `d640240`）已合入 | 贾小舒 |
+| P1-02 | `seed.sql` 无 `application` 记录，mysql profile 下 M5 会被 `JD_REQUIRED` 挡住 | P1 | 补 1 条 `application`，或在演示脚本里把投递步骤前移 | 赵蔚 |
+| P1-07 | 意向城市与期望行业无写入端点（Issue #136），M2-AC-2 的 Given 条件在系统里不可复现 | P1 | 新增 `PUT /api/v1/holland/profile/intent`，补 spec 写入约定 | 贾小舒 |
+| P1-09 | M2-AC-8 缺 `POST /holland/submissions` 贯通 HTTP 500 的端到端证据 | P1 | 构造可回溯失败的作答数据，跑通 500 `SCORE_NOT_TRACEABLE` 并留响应体 | 贾小舒 |
+| P1-10 | S4-3 / S4-4 证据链不全：17 篇记录中 16 篇无独立 Agent 评审记录，4 篇人工裁决未验证 | P1 | 逐篇在 PR 页面复核审批事件与 Agent 评论；无记录的如实标「整改」，不得以「已合并」反推批准 | 熊尚华 |
+| P1-06 | `expected_industry` 用 `VARCHAR(128)`，与另三个 JSON 字段不一致（Issue #175） | P2 | 改 `JSON`，同步 mapper、仓储、测试与 architecture 4.2.4 响应体 | 贾小舒 |
+| P2-01 | 自检清单第 3 节第 2 条对新学号断言 `isDemo` 不成立 | P2 | 改为断言 `items=[]` + `status=PROFILE_SKILL_MISSING` | 卢果 |
+
+> 优先级依据验收方口径：**P0 = 模块整块未实现（M4 投递 5 条、M6 提醒 9 条、M8 看板 6 条、M7 外链 2 条）；P1 = 会后跟踪的证据链与口径缺口；P2 = 字段类型与断言类次要问题。**
+> 填表责任：验收方定项与优先级，被验收方认领负责人。`P1-06` 属库表契约，若要本周内修需同步 `db/schema.sql`、mapper、仓储、测试与 `docs/architecture.md` 五处，故按 P2 处理，不在本轮引入。
+
 
 
 > 填写责任：验收方定项与优先级，被验收方认领负责人。
