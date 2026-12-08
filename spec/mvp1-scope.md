@@ -67,7 +67,7 @@
 | M1-AC-8 | M1 | AC-8 | 异常 | 未抽到有效字段 → 422 | `POST /api/v1/resumes` | 可演示（测试） |
 | M1-AC-9 | M1 | AC-9 | 异常 | 失败时现有档案不被破坏 | 全部 M1 端点 | 可演示（测试） |
 | M2-AC-1 | M2 画像 | AC-1 | 正常 | 答完 30 题得六维分数 | `POST /api/v1/holland/submissions` | 可演示（实测） |
-| M2-AC-2 | M2 | AC-2 | 正常 | 画像四项输出齐全 | `GET /api/v1/holland/profile` | 可演示（实测） |
+| M2-AC-2 | M2 | AC-2 | 正常 | 画像四项输出齐全 | `PUT /api/v1/holland/profile/intent` + `GET /api/v1/holland/profile` | 可演示（实测） |
 | M2-AC-3 | M2 | AC-3 | 正常 | 重新生成后旧画像被替换 | `POST /api/v1/holland/profile/regenerate` | 可演示（实测） |
 | M2-AC-4 | M2 | AC-4 | 边界 | 中途退出可续答 | `PUT /api/v1/holland/answers` | 可演示（测试） |
 | M2-AC-5 | M2 | AC-5 | 边界 | 技能缺失时返回降级标记 `PROFILE_SKILL_MISSING` | `GET /api/v1/holland/profile` | 可演示（测试） |
