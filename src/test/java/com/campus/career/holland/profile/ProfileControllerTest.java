@@ -20,7 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * 画像端点的契约测试，对应 architecture 4.2.3 的 profile 部分、4.2.4、4.2.5。
+ * 画像端点的契约测试，对应 architecture 4.2.3 的 profile 部分、4.2.4、4.2.5 与 4.2.7。
  *
  * <p>档案与意向都通过内存占位实现注入（T1 未合并，没有真实档案可读），
  * 每个用例用各自的学生标识隔离数据。
@@ -155,6 +155,68 @@ class ProfileControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.profile.cities", hasSize(0)))
                 .andExpect(jsonPath("$.data.profile.industries", hasSize(0)));
+    }
+
+    @Test
+    @DisplayName("4.2.7：先写意向再提交问卷，画像里的城市与行业就是写进去的值")
+    void saveIntentFeedsProfile() throws Exception {
+        String student = "p-intent";
+        setUpResume(student, List.of("Java", "SQL", "Spring Boot"), List.of(), List.of());
+
+        mockMvc.perform(put("/api/v1/holland/profile/intent")
+                        .header(H, student)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cities\":[\"杭州\",\"苏州\"],\"industries\":[\"互联网\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("OK"))
+                .andExpect(jsonPath("$.data.cities", hasSize(2)))
+                .andExpect(jsonPath("$.data.cities[0]").value("杭州"))
+                .andExpect(jsonPath("$.data.cities[1]").value("苏州"))
+                .andExpect(jsonPath("$.data.industries[0]").value("互联网"));
+
+        answerAll(student);
+
+        // AC-2 的 Given 至此在真实链路上成立：意向不是测试直接塞进仓储的，是走 HTTP 写进去的
+        mockMvc.perform(post("/api/v1/holland/submissions").header(H, student))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.profile.cities[0]").value("杭州"))
+                .andExpect(jsonPath("$.data.profile.cities[1]").value("苏州"))
+                .andExpect(jsonPath("$.data.profile.industries[0]").value("互联网"));
+
+        mockMvc.perform(get("/api/v1/holland/profile").header(H, student))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.cities", hasSize(2)))
+                .andExpect(jsonPath("$.data.industries[0]").value("互联网"));
+    }
+
+    @Test
+    @DisplayName("4.2.7：写入不做归一化，重复值与空白原样保留")
+    void saveIntentKeepsRawValues() throws Exception {
+        String student = "p-intent-raw";
+
+        mockMvc.perform(put("/api/v1/holland/profile/intent")
+                        .header(H, student)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cities\":[\"苏州\",\"杭州\",\"苏州\"],\"industries\":[\" 互联网 \"]}"))
+                .andExpect(status().isOk())
+                // 不去重、不排序
+                .andExpect(jsonPath("$.data.cities", hasSize(3)))
+                .andExpect(jsonPath("$.data.cities[0]").value("苏州"))
+                .andExpect(jsonPath("$.data.cities[2]").value("苏州"))
+                // 不裁空白
+                .andExpect(jsonPath("$.data.industries[0]").value(" 互联网 "));
+    }
+
+    @Test
+    @DisplayName("4.2.7：请求体缺省时按空数组存，返回 200 而不是参数错误")
+    void saveIntentWithoutBody() throws Exception {
+        String student = "p-intent-empty";
+
+        mockMvc.perform(put("/api/v1/holland/profile/intent").header(H, student))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("OK"))
+                .andExpect(jsonPath("$.data.cities", hasSize(0)))
+                .andExpect(jsonPath("$.data.industries", hasSize(0)));
     }
 
     @Test

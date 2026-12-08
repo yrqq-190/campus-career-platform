@@ -71,6 +71,15 @@ class ProfileUnknownStudentTest {
     }
 
     @Test
+    @DisplayName("写意向：学号不存在同样 404，不能把意向挂到一个不存在的账号上")
+    void saveIntentRejectsUnknownStudent() {
+        when(profileRepository.studentExists(UNKNOWN)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.saveIntent(UNKNOWN, StudentIntent.empty()))
+                .isInstanceOf(StudentNotFoundException.class);
+    }
+
+    @Test
     @DisplayName("失败响应：404，code 为 NOT_FOUND，不进 ErrorCode 白名单")
     void adviceReturns404WithNotFoundCode() {
         ProfileExceptionAdvice advice = new ProfileExceptionAdvice();

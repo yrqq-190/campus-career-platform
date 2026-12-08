@@ -58,6 +58,31 @@ public class ProfileService {
     }
 
     /**
+     * 保存学生的求职意向（architecture 4.2.7，AC-2 的 Given 来源）。
+     *
+     * <p>AC-2 的 Given 写着「意向城市填了杭州、苏州，期望行业填了互联网」，但 4.2 原有六个端点
+     * 里没有任何写入路径，真实链路永远只能拿到 {@link StudentIntent#empty()}。本方法补上入口。
+     *
+     * <p><b>不做归一化</b>：{@link StudentIntent} 的紧凑构造器只把 null 转成空数组，
+     * 不去重、不排序、不裁空白，学生填什么就存什么（AC-2 要求「原样保留」）。
+     *
+     * <p><b>不设数量上限</b>：契约没有规定上限，自造一个 422 分支等于给 M2 加第 4 个业务码，
+     * 与「能不加新码就不加」的口径冲突。
+     *
+     * <p>写入不触发重算：画像什么时候读这些值，由 4.2.3（提交）与 4.2.5（重新生成）决定，
+     * 避免一次 PUT 隐式改写已生成的画像。
+     *
+     * @param intent 请求体；为 null 或字段为 null 时按空数组存，不报错（边界行：未填写返回空数组）
+     * @throws StudentNotFoundException 请求头学号在 {@code student} 表查不到
+     */
+    public StudentIntent saveIntent(String studentId, StudentIntent intent) {
+        requireStudent(studentId);
+        StudentIntent saved = intent == null ? StudentIntent.empty() : intent;
+        intentRepository.save(studentId, saved);
+        return saved;
+    }
+
+    /**
      * 校验学号在 {@code student} 表里存在，不存在就抛 {@link StudentNotFoundException}。
      *
      * <p>三条取数路径（读画像、重新生成、提交后生成）都以它开头，避免各写一遍。
