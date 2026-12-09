@@ -231,7 +231,7 @@ Tomcat started on port 8080 (http)
 | 2 | 总表 `M2-AC-3` 端点曾写成 `POST /api/v1/holland/sessions`，实际实现是 `POST /api/v1/holland/profile/regenerate` | 照旧表点会 404 | **已回写**：`spec/mvp1-scope.md` 第 71 行现为 `/holland/profile/regenerate`（提交 `7652c473`），本 PR 不再重复修改 spec |
 | 3 | 文档两处写「15 篇 `pr-*.md`」，main 上实际 17 篇（对应 14 个 PR，#119/#120/#121 各两份记录） | PR 闭环自查按 15 篇会漏 2 篇 | #189 已按 17 篇执行并加说明，文档订正随该 PR 合并 |
 | 4 | 画像响应 `cities`/`industries` 为空，M2-AC-2 四项不齐 | 验收判「整改」 | 已补 `PUT /api/v1/holland/profile/intent` 与 spec 4.2.7（Issue #136，main `3c92d6b`），AC-2 的 Given 现在可端到端复现 |
-| 5 | M2-AC-8 缺 `POST /holland/submissions` 贯通 HTTP 500 的现场证据；M5-AC-5 测试仅断言 `score >= 0` | 两条维持「整改」，属待补证项 | 列入 P1：构造损坏 trace 走一次真实 500；M5-AC-5 改为断言标准化分与维度分范围 |
+| 5 | M2-AC-8 缺 `POST /holland/submissions` 贯通 HTTP 500 的现场证据；另：验收记录 §6 第 5 条提 M5-AC-5 待补证，但同记录 §4 AC 表将其记「通过」，两处口径不一致 | M2-AC-8 维持「整改」；M5-AC-5 本表按 AC 表记「通过」 | 列入 P1：构造损坏 trace 走一次真实 500 并留响应体；M5-AC-5 是否降级待会上确认 |
 
 ### A.3 主链路复现序列（纯 curl，可直接照跑）
 
