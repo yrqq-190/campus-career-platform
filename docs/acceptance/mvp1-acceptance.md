@@ -24,7 +24,7 @@
 | 数据库就绪（运行方式 + 初始化） | **演示不需要数据库**：默认 profile 排除 `DataSourceAutoConfiguration` 与 MyBatis-Plus 自动配置，数据层走内存仓储；**仓库未引入 H2**，测试全部用 Mockito/mock，不连库 | `src/main/resources/application.yml`（`spring.autoconfigure.exclude`）；`pom.xml` 无 H2 依赖；`MybatisProfileRepositoryTest` 用 mock Mapper |
 | 端口占用情况 | **8080**，实测已监听 | `server.port: 8080`；`curl :8080/api/v1/resumes/current` → 200 |
 | 演示数据就绪（seed 结果） | **无需 seed**：岗位库（J001 可达 / J003 失效，均带 `isDemo`）、霍兰德 30 题题库、面经 6 条随启动加载 | `JobCatalog`、`InterviewNoteListAC1Test`；`GET /jobs/recommendations` 返回 `isDemo=true` |
-| 演示前基线 | 现场执行 `git fetch --tags && git reset --hard mvp1-demo`（=`266b2637`）后再 `mvn spring-boot:run` | 《验收演示.txt》；验收记录第 3 节步骤 1 |
+| 演示前基线 | 现场执行 `git fetch --tags && git reset --hard mvp1-demo`（=`266b2637`）后再 `mvn spring-boot:run` | 验收记录第 3 节步骤 1（现场 TXT 记录为仓库外材料，未入库） |
 | 回滚方式 | 代码回滚：`git fetch --tags && git reset --hard mvp1-demo`，实测 HEAD 回到 `266b2637`、`git status --short` 为空，约 2 秒。前端重建：`cd frontend && npm ci && npm run build`，实测 217 包、9.74 s、`dist` 8 文件 1.4 MB。数据重置：默认 profile 不连库（内存仓储，进程重启即恢复初始数据），无需执行 SQL。环境重建：`mvn -B spring-boot:run`，本机实测起在 8080（D 层「验收机环境」未验证）。 | `docs/demo/mvp1-rollback.md` 第 1、2、5 节；A（代码回滚）、B（前端重建）两层实测通过，C（数据重置，需 MySQL）、D（验收机环境重建）在该文档中标「未验证」，如实登记、不代填 |
 
 > 填写责任：被验收方提供，验收方核实。跑不起来如实记「阻塞」，补丁列 P0，不得跳过自检。
@@ -221,7 +221,7 @@ $ mvn spring-boot:run
 Tomcat started on port 8080 (http)
 ```
 
-实测时间 2026-12-04（预检）；验收日 2026-12-06 远端 `main` = `0985922`，与本次实测的 `7652c47` 之间仅 `docs/`、`spec/`、`CLAUDE.md` 改动，`src/` 无变化，接口行为一致。学生身份统一用 `X-Student-Id: stu-w11-a01`。
+实测时序：2026-12-04 预检实测 `main` = `7652c47`；随后材料更新提交 `83a9a04`（12-04 16:31）；2026-12-05 17:42 远端 `main` = `0985922`（验收日 12-06 实际运行版本）。四个版本之间仅 `docs/`、`spec/`、`CLAUDE.md` 改动（`7652c47..0985922` 共 10 个提交、12 个文件），`src/` 无差异，接口行为一致；现场按 `mvp1-demo`（`266b2637`）回滚运行。学生身份统一用 `X-Student-Id: stu-w11-a01`。
 
 ### A.2 五处已知问题（含验收后补记）
 
