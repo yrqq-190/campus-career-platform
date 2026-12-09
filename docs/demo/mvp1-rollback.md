@@ -1,6 +1,6 @@
 # 第 11 周 · MVP1 回滚方案（实测记录）
 
-> 维护：颜睿卿 ｜ 实测日期：2026-12-03（+08:00）｜ 用途：`mvp1-demo-script.md` 的 S1、验收当天现场处置
+> 维护：颜睿卿 ｜ 实测日期：2026-12-03（本机，+08:00）、2026-12-06（验收现场，第 5 组验收方执行）｜ 用途：`mvp1-demo-script.md` 的 S1、验收当天现场处置
 > 原则：**只写当天真跑过的步骤**；跑不了的写明原因与在验收机上的执行方式，不写「预计」「应该」。
 
 ## 0. 基线与判定口径
@@ -12,6 +12,7 @@
 | tag | `mvp1-demo`（annotated，tag 对象 `43319a18`） |
 | 指向提交 | `266b26378a4fd46967fe23e0d94d8317ec878fc7`（main，12-03 11:27 +0800） |
 | 推送 | `git push origin mvp1-demo` 成功，`git ls-remote` 可见 `refs/tags/mvp1-demo` |
+| 现场实证 | 2026-12-06 第 5 组验收现场，验收方在演示机执行 `git reset --hard mvp1-demo`（起点 main@`0985922`），输出 `HEAD is now at 266b2637`，随后服务正常启动 |
 
 **回滚成功的三条判定**（缺一不算成功）：
 
@@ -59,6 +60,8 @@ $ grep -c "broken demo state" README.md
 耗时：约 2 秒（本地仓库已 clone 的前提下；首次 `fetch` 视网络 5–20 秒）。
 
 注意：`git reset --hard` 会丢弃未提交改动，执行前先 `git stash` 或确认工作区没有要留的东西；这是现场处置手段，不是日常开发流程。
+
+12-06 现场第二次实证（验收方执行，不在本机）：预检所用的 main 已到 `0985922`，验收方按本节命令执行 `git reset --hard mvp1-demo`，HEAD 回到 `266b2637`、`git status --short` 无输出，接着 `mvn spring-boot:run` 起服务成功。这是本节命令第一次由**他人、在另一台机器、在 main 已真实前进若干提交之后**跑通——本机 12-03 那次是人为制造的脏提交，现场这次是真实回退。
 
 ## 2. 前端重建（B 层）——**已实测通过，当场可跑**
 
@@ -137,6 +140,8 @@ curl -s -o /dev/null -w "%{http_code}\n" \
 
 本机未执行该项：`Get-Command mvn` 无结果；`java -version` 为 1.8.0_491，低于 Spring Boot 3.3.5 要求的 17。
 
+12-06 现场实证：验收机执行 `mvn -B spring-boot:run` 后服务监听 `8080`，紧接着 `POST /api/v1/resumes` 返回 `201`、确认接口返回 `200`，属真实启动成功。本节命令的可用性因此由「按配置推导」升为「验收机实证」，本机仍未跑。
+
 ## 5. 汇总
 
 | 层 | 命令 | 实测状态 | 耗时 | 演示当天可当场跑 |
@@ -144,9 +149,9 @@ curl -s -o /dev/null -w "%{http_code}\n" \
 | A 代码回滚 | `git fetch --tags && git reset --hard mvp1-demo` | 通过（HEAD 回到 `266b2637`，脏行 0） | ~2 s | 是 |
 | B 前端重建 | `cd frontend && npm ci && npm run build` | 通过（217 包，构建 9.74 s，dist 8 文件） | ~1 min 10 s | 是 |
 | C 数据重置 | `mysql … < db/seed.sql` | 未跑（本机无 MySQL）；默认 profile 不需要 | — | 验收机有 MySQL 时可 |
-| D 环境重建 | `mvn -B spring-boot:run` | 未跑（本机无 Maven，JDK 为 1.8） | — | 验收机有 JDK 17 + Maven 时可 |
+| D 环境重建 | `mvn -B spring-boot:run` | 本机未跑（JDK 1.8、无 Maven）；**12-06 验收机实证成功**（监听 8080，上传返回 201） | 首次需下载依赖 | 是（验收机 JDK 17 + Maven） |
 
-**满足「至少两条能当场跑」：A、B 两条均已实测**，且都不依赖数据库与后端进程。
+**满足「至少两条能当场跑」：A、B 两条均在本机实测**，且都不依赖数据库与后端进程；其中 A 与 D 另在 12-06 验收现场由验收方跑通。
 
 ## 6. 演示当天的建议顺序
 
@@ -158,6 +163,6 @@ curl -s -o /dev/null -w "%{http_code}\n" \
 
 ## 7. 未验证项（如实登记）
 
-- C、D 两层未在本机执行，原因分别是无 MySQL、无 Maven/JDK 17；命令取自仓库现有配置与 `db/README.md` 的顺序，未在本机产出一行真实输出。
-- tag 为 12-03 新建，指向当时 main；若 12-04 前 main 再合入新提交，演示前需 `git fetch` 后重新确认 tag 指向（当前 `mvp1-demo^{}` = `266b2637`）。
-- `mvn -B spring-boot:run` 首次执行会下载依赖，验收机若无外网需预置本地仓库（本机无法预先验证）。
+- C 层未在任何机器执行：本机无 MySQL；12-06 现场走默认 profile、未用 `mysql` profile 重置数据。命令取自仓库配置与 `db/README.md` 的顺序，至今没有一行真实输出。
+- D 层本机未跑（JDK 1.8、无 Maven），12-06 验收机已实证 `mvn -B spring-boot:run` 可起服务并跑通主链路；首次执行需下载依赖，验收机若无外网需预置本地仓库（本机无法预先验证）。
+- tag 12-03 新建、指向 `266b26378a4fd46967fe23e0d94d8317ec878fc7`；main 此后已前进到 `d6402400`（含 #195、#197）。12-06 现场 `git reset --hard mvp1-demo` 已核对回退生效。演示前仍须 `git fetch --tags` 后确认 `git describe --tags --exact-match` 输出 `mvp1-demo`，未确认 tag 指向不要开演。
