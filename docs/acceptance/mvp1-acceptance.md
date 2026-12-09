@@ -24,6 +24,7 @@
 | 数据库就绪（运行方式 + 初始化） | **演示不需要数据库**：默认 profile 排除 `DataSourceAutoConfiguration` 与 MyBatis-Plus 自动配置，数据层走内存仓储；**仓库未引入 H2**，测试全部用 Mockito/mock，不连库 | `src/main/resources/application.yml`（`spring.autoconfigure.exclude`）；`pom.xml` 无 H2 依赖；`MybatisProfileRepositoryTest` 用 mock Mapper |
 | 端口占用情况 | **8080**，实测已监听 | `server.port: 8080`；`curl :8080/api/v1/resumes/current` → 200 |
 | 演示数据就绪（seed 结果） | **无需 seed**：岗位库（J001 可达 / J003 失效，均带 `isDemo`）、霍兰德 30 题题库、面经 6 条随启动加载 | `JobCatalog`、`InterviewNoteListAC1Test`；`GET /jobs/recommendations` 返回 `isDemo=true` |
+| 演示前基线 | 现场执行 `git fetch --tags && git reset --hard mvp1-demo`（=`266b2637`）后再 `mvn spring-boot:run` | 《验收演示.txt》；验收记录第 3 节步骤 1 |
 | 回滚方式 | 代码回滚：`git fetch --tags && git reset --hard mvp1-demo`，实测 HEAD 回到 `266b2637`、`git status --short` 为空，约 2 秒。前端重建：`cd frontend && npm ci && npm run build`，实测 217 包、9.74 s、`dist` 8 文件 1.4 MB。数据重置：默认 profile 不连库（内存仓储，进程重启即恢复初始数据），无需执行 SQL。环境重建：`mvn -B spring-boot:run`，本机实测起在 8080（D 层「验收机环境」未验证）。 | `docs/demo/mvp1-rollback.md` 第 1、2、5 节；A（代码回滚）、B（前端重建）两层实测通过，C（数据重置，需 MySQL）、D（验收机环境重建）在该文档中标「未验证」，如实登记、不代填 |
 
 > 填写责任：被验收方提供，验收方核实。跑不起来如实记「阻塞」，补丁列 P0，不得跳过自检。
@@ -220,7 +221,7 @@ $ mvn spring-boot:run
 Tomcat started on port 8080 (http)
 ```
 
-实测时间 2026-12-04；代码版本 main @ `7652c47`（自 `266b263` 起 9 笔提交均只改 `docs/`、`spec/`、`CLAUDE.md`，`src/` 无改动，故测试与接口行为与 `266b263` 一致）。学生身份统一用 `X-Student-Id: stu-w11-a01`。
+实测时间 2026-12-04（预检）；验收日 2026-12-06 远端 `main` = `0985922`，与本次实测的 `7652c47` 之间仅 `docs/`、`spec/`、`CLAUDE.md` 改动，`src/` 无变化，接口行为一致。学生身份统一用 `X-Student-Id: stu-w11-a01`。
 
 ### A.2 三处已知问题（供验收方定项参考，不预设优先级）
 
@@ -229,6 +230,8 @@ Tomcat started on port 8080 (http)
 | 1 | **未实现的端点返回 500 而非 404**：`POST /api/v1/applications`、`POST /api/v1/interviews`、`GET /api/v1/dashboard`、`GET /api/v1/interview-notes/{id}/reachability` 实测均 `500 INTERNAL_ERROR`（业务层 404 正常：未知 `sessionId` 返回 404） | 验收方自行拼 URL 试 M4/M6/M8 时会看到「系统崩了」，而非「该模块未实现」 | 未修，建议进补丁：公共层把 `NoResourceFoundException` 映射为 404 `NOT_FOUND`。演示不访问这四个路径 |
 | 2 | 总表 `M2-AC-3` 端点曾写成 `POST /api/v1/holland/sessions`，实际实现是 `POST /api/v1/holland/profile/regenerate` | 照旧表点会 404 | **已回写**：`spec/mvp1-scope.md` 第 71 行现为 `/holland/profile/regenerate`（提交 `7652c473`），本 PR 不再重复修改 spec |
 | 3 | 文档两处写「15 篇 `pr-*.md`」，main 上实际 17 篇（对应 14 个 PR，#119/#120/#121 各两份记录） | PR 闭环自查按 15 篇会漏 2 篇 | #189 已按 17 篇执行并加说明，文档订正随该 PR 合并 |
+| 4 | 画像响应 `cities`/`industries` 为空，M2-AC-2 四项不齐 | 验收判「整改」 | 已补 `PUT /api/v1/holland/profile/intent` 与 spec 4.2.7（Issue #136，main `3c92d6b`），AC-2 的 Given 现在可端到端复现 |
+| 5 | M2-AC-8 缺 `POST /holland/submissions` 贯通 HTTP 500 的现场证据；M5-AC-5 测试仅断言 `score >= 0` | 两条维持「整改」，属待补证项 | 列入 P1：构造损坏 trace 走一次真实 500；M5-AC-5 改为断言标准化分与维度分范围 |
 
 ### A.3 主链路复现序列（纯 curl，可直接照跑）
 
@@ -252,10 +255,10 @@ curl -s -w '\nconfirm       %{http_code}\n' -H "$S" -H 'Content-Type: applicatio
 
 # M2 答满 30 题（每题一次 PUT；选项 1-4 轮换，避免六维同分）
 for q in $(seq 1 30); do
-  curl -s -o /dev/null -H "$S" -H 'Content-Type: application/json' \
+  curl -s -o /dev/null -w '%{http_code}\n' -H "$S" -H 'Content-Type: application/json' \
     -X PUT $B/holland/answers -d "{\"questionId\":$q,\"option\":$(( q % 4 + 1 ))}"
-done
-# 每题 200
+done | sort | uniq -c
+# 期望输出：30  200（逐题状态码留痕，不再被管道吞掉）
 
 # M2 提交（端点不带 body）；随后重复提交
 curl -s -w '\nsubmit        %{http_code}\n' -H "$S" -X POST $B/holland/submissions
