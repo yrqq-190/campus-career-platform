@@ -13,7 +13,7 @@ MVP2 范围冻结为 5 块，其余模块不改动：
 |---|---|---|---|
 | S1 | 投递登记与状态流转 | M4 | 卢果、熊尚华 |
 | S2 | 面试登记与多级提醒（含定时幂等） | M6 | 熊尚华 |
-| S3 | 面经发布（扩展 interview_note） | M7 | 卢果 |
+| S3 | 面经发布（在 interview_note 上补发布端点，不含正文） | M7 | 卢果 |
 | S4 | 求职看板分区聚合 | M8 | 熊尚华 |
 | S5 | 前端业务页面（网页版） | 前端 | 颜睿卿 |
 
@@ -30,7 +30,7 @@ MVP2 范围冻结为 5 块，其余模块不改动：
 | `application` | 沿用 | `status` 值域明确为 `APPLIED / VIEWED / INTERVIEWING / CLOSED`；沿用 `version` 乐观锁与唯一键 `(student_id, job_id)` |
 | `interview` | 沿用 | `status` 值域明确为 `SCHEDULED / RESCHEDULED / CANCELLED / ARCHIVED`；取消统一拼写 `CANCELLED`（双 L） |
 | `reminder` | 沿用 | `status` 值域扩为 `PENDING / SENT / FAILED / CANCELLED`；沿用唯一键 `(interview_id, node_type)` |
-| `interview_note` | 沿用 + 加字段 | 新增 `body`（面经正文），由「只存外链」扩为「可发布正文 + 外链」 |
+| `interview_note` | 沿用，**不改表结构** | 面经仍「只存外链」，**不新增正文字段**（`module-07` NFR-4 明确禁止正文） |
 | `holland_profile.expected_industry` | 类型变更 | `VARCHAR(128)` → `JSON`，对齐数组契约（MVP1 补丁 P1-06） |
 | `student_intent` | 落库 | 意向城市 / 期望行业由内存转持久化 |
 
@@ -100,6 +100,7 @@ MVP2 范围冻结为 5 块，其余模块不改动：
 | 对已取消面试再次 PATCH | 409（无业务码） | 不重复推送 |
 | interviewId 不存在或非本人 | 404（无业务码） | 不暴露存在性 |
 | 定时扫描重复执行 | 不重复提醒 | `(interview_id, node_type)` |
+| 改期重建提醒节点 | 不撞唯一键：按 `(interview_id, node_type)` **UPDATE 覆盖同一行**，已过期节点置 `CANCELLED`，不删除不重插 | `(interview_id, node_type)` |
 | 提醒发送失败 3 次 | `REMINDER_SEND_FAILED` | 只更新状态，不新增行 |
 | 重复发布同一链接面经 | 409（无业务码） | `(student_id, url)` |
 | 越权访问他人看板 | 403 `DASHBOARD_FORBIDDEN` | 不返回他人数据 |
@@ -129,7 +130,7 @@ MVP2 范围冻结为 5 块，其余模块不改动：
 
 | 编号 | 验收标准 | 端点 |
 |---|---|---|
-| MVP2-M7-1 | Given 合法正文与外链，When 发布，Then 201，`interview_note` 新增 1 条且 `body` 非空 | `POST /api/v1/interview-notes` |
+| MVP2-M7-1 | Given 合法 url 与元信息（公司 / 岗位 / 方向，**不含正文**），When 发布，Then 201，`interview_note` 新增 1 条且 `isDemo = false` | `POST /api/v1/interview-notes` |
 | MVP2-M7-2 | Given 多条面经，When 分页筛选，Then 返回 `page / pageSize` 分页与 `position / direction / source` 筛选结果；失效外链标 `INVALID` 并给 `retryUrl` | `GET /api/v1/interview-notes` |
 | MVP2-M7-3 | Given 同学生已发布过同一 url，When 再发布，Then 409，不新增记录 | `POST /api/v1/interview-notes` |
 
@@ -142,9 +143,14 @@ MVP2 范围冻结为 5 块，其余模块不改动：
 
 ## 七、已知限制（不阻塞 MVP2）
 
-1. **jobId 映射**：接口层用字符串 `J001`（`JobCatalog` 内存常量），库里 `application.job_id` 是 `BIGINT` 指向 `job(id)`，`db/seed.sql` 的 job 无编码列。MVP2 只保证默认内存 profile 可跑；落库映射留后续，不新增列、不改 seed。
-2. **`expected_industry`**：现为 `VARCHAR(128)`，与数组写入契约冲突，T13 一并改 `JSON`。
-3. **无登录态**：身份靠 `X-Student-Id`，缺省回落 `demo-student`；越权 403 仅在显式传他人学号时触发。
+1. **jobId 映射**：接口层用字符串 `J001`（`JobCatalog` 内存常量），库里 `application.job_id` 是 `BIGINT` 指向 `job(id)`，`db/seed.sql` 的 job 无编码列。
+   - 内存 profile：直接用 `JobCatalog`，无映射问题。
+   - mysql profile：M4 服务层维护 `JobIdResolver`，启动时按 `job` 表行序建立 `J001→1 / J002→2 / J003→3` 静态映射；解析失败返回 400 且不写库。
+   - 依赖 seed 顺序属已知脆弱点，MVP3 增加 `job.code` 列后移除该映射。
+2. **意向双写**：`student_intent` 为**唯一写入源**；写入时在同一事务内刷新 `holland_profile.intent_cities` / `expected_industry` 两列**快照**，读路径仍从 `holland_profile` 读，保证 MVP1 已验收的 M2 画像行为不变。
+3. **`expected_industry`**：现为 `VARCHAR(128)`，与数组写入契约冲突，T13 一并改 `JSON`。
+4. **面经正文**：MVP2 不做正文（`module-07` NFR-4 禁止），若后续要加，须先改三处契约（`module-07` NFR-4、`mvp1-scope` M7 条目、`architecture` 4.7），列为 MVP3 候选。
+5. **无登录态**：身份靠 `X-Student-Id`，缺省回落 `demo-student`；越权 403 仅在显式传他人学号时触发。
 
 ## 八、资产复用
 
