@@ -20,11 +20,11 @@ function saveIdentity(): void {
       class="home-card"
     >
       <template #header>
-        <span class="card-title">前端脚手架已就绪</span>
+        <span class="card-title">身份与请求层</span>
       </template>
 
       <ElAlert
-        title="本页只验证工程与请求层，业务页面（M1 上传、M2 问卷）在后续 Issue 中实现。"
+        title="简历档案 / 求职画像 / 推荐岗位三页已接真实接口；面试提醒、投递记录、面经广场、数据看板四页的后端尚未实现，页面标注为演示数据。"
         type="info"
         :closable="false"
         show-icon
@@ -54,6 +54,19 @@ function saveIdentity(): void {
         </ElButton>
       </div>
 
+      <div class="quick-nav">
+        <span class="label">快捷入口</span>
+        <RouterLink to="/resume">
+          <ElButton>简历档案</ElButton>
+        </RouterLink>
+        <RouterLink to="/profile">
+          <ElButton>求职画像</ElButton>
+        </RouterLink>
+        <RouterLink to="/jobs">
+          <ElButton>推荐岗位</ElButton>
+        </RouterLink>
+      </div>
+
       <p class="hint">
         写入后由 <code>src/api/http.ts</code> 的请求拦截器统一注入 <code>X-Student-Id</code>；
         开发期 <code>/api</code> 由 vite 代理转发到后端（同源，无 CORS 预检），组件内不直接调用 axios。
@@ -78,6 +91,13 @@ function saveIdentity(): void {
 .label {
   font-size: 14px;
   color: #606266;
+}
+.quick-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  flex-wrap: wrap;
 }
 .identity-form {
   display: flex;

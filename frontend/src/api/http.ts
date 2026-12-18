@@ -38,25 +38,36 @@ instance.interceptors.request.use((config) => {
   return config
 })
 
-function unwrapError(payload: unknown, fallback: string): ApiError {
+/**
+ * HTTP 状态码一路带到 ApiError：MVP2-FE-2 要求网络 / 4xx / 5xx 三态各有可见提示，
+ * 只留 code 的话，页面无从区分「参数被拒」和「服务端崩了」。
+ */
+function unwrapError(payload: unknown, fallback: string, httpStatus: number | null = null): ApiError {
   if (payload && typeof payload === 'object' && 'code' in payload && 'message' in payload) {
     const envelope = payload as ApiEnvelope<unknown>
-    return new ApiError(String(envelope.message), String(envelope.code), envelope.requestId ?? null)
+    return new ApiError(
+      String(envelope.message),
+      String(envelope.code),
+      envelope.requestId ?? null,
+      httpStatus,
+    )
   }
-  return new ApiError(fallback, 'NETWORK_ERROR', null)
+  return new ApiError(fallback, 'NETWORK_ERROR', null, httpStatus)
 }
 
 instance.interceptors.response.use(
   (response: AxiosResponse<ApiEnvelope<unknown>>) => {
     const envelope = response.data
     if (envelope && typeof envelope === 'object' && 'code' in envelope && envelope.code !== 'OK') {
-      return Promise.reject(unwrapError(envelope, '请求失败'))
+      return Promise.reject(unwrapError(envelope, '请求失败', response.status))
     }
     return response
   },
   (error: AxiosError<ApiEnvelope<unknown>>) => {
     if (error.response) {
-      return Promise.reject(unwrapError(error.response.data, error.message))
+      return Promise.reject(
+        unwrapError(error.response.data, error.message, error.response.status),
+      )
     }
     if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
       return Promise.reject(new ApiError('请求超时，请稍后重试', 'TIMEOUT', null))
