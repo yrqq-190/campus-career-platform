@@ -1,6 +1,6 @@
-# MVP2 任务计划（plans/mvp2-plan.md）· v0.8
+# MVP2 任务计划（plans/mvp2-plan.md）· v0.9
 
-> 版本：v0.8（2026-12-18，按陈雪 21:49 收口：T22 只绑 12 条后端 AC、FE-1~4 由 T20a/T20b 自验；旧 T11–T20 编号作废、`interview_note` 不加 `body`、jobId 解析失败 400 `INVALID_JOB_ID`、越权不另编 M4-5）
+> 版本：v0.9（2026-12-19，按陈雪 fc3f51c 修正：`interview_note` 唯一键改「删旧建新」——删 `uk_note_source_url`、只留 `uk_note_student_url`，跨学生同链接各自 201、同学生重复 409；存量 0 行前提，非空先查重插 P1.5 清洗；错误码 5 个、越权两行口径已入 spec）
 > 范围：仅 MVP2 四块 —— M4 投递、面经、M8 看板、前端页面；其余不动
 > 颗粒度：一个任务 = 一个可评审 PR；共 12 个任务（8 个整号 T13/T14/T15/T16/T17/T19/T21/T22 + 子任务 T18a/T18b、T20a/T20b），落在 P20「8–12 个」上限内
 > 主笔：贾小舒　审核：陈雪
@@ -20,11 +20,11 @@
 
 | 任务 ID | 任务描述 | 对应 spec/AC（定稿） | 负责人 | 分支名 | 依赖 | 验收标准 | 状态 |
 |---|---|---|---|---|---|---|---|
-| T13 | 数据库增量迁移：**不新建** `applications`/`interview_records`/`posts`，沿用 `application`/`interview`/`reminder`/`interview_note`。按赵蔚 D2 交付（`T13-数据库增量变更清单` + `mvp2-migration-plan.md` §1/§2）落：M-1 `interview.status` 值域（`CANCELED→CANCELLED`、`DONE→ARCHIVED`、`NOT NULL`）；M-2 `reminder.status` 值域扩为 `PENDING/SENT/FAILED/CANCELLED`、`NOT NULL`；M-3 `holland_profile.expected_industry` `VARCHAR(128)→JSON`（旧列改名 `expected_industry_v1`，P5 才删）；A-1 新表 `student_intent`；A-2 `v_dashboard` 13→18 列（+`reminder` JOIN）；A-3/A-4/A-5 三组索引；**新增唯一键 `uk_note_student_url(student_id, source_url)`，旧 `uk_note_source_url` 保留不动**（面经不加正文字段，D-7）。执行按 §2 分 P0–P5 六阶段，产出 `002_mvp2.sql` + `002_mvp2_rollback.sql` | D-4 / D-5 / D-6（落地无 DDL）；迁移类无业务 AC | 赵蔚 | 待回填 | 无（先于业务） | 迁移可执行；旧数据兼容；回滚可执行；迁移后 MVP1 回归通过（28 条通过项）。**D-6**：`student_intent` 为唯一写入源，同事务内刷新 `holland_profile` 的 `intent_cities` / `expected_industry` 快照，读路径不变。**闸门**：P3 八条校验全绿才放行 P4；**P5 删 `expected_industry_v1` 为不可逆点，需评审签字，§3 必须给 P5 可执行的回滚脚本名**（PPT「无回滚扣 0.5」硬扣项）；§3 回滚 / §4 兼容 / §5 回归由 D3 补齐 | 待开始（D1 清单 + D2 §1/§2 已交，DDL 未执行） |
+| T13 | 数据库增量迁移：**不新建** `applications`/`interview_records`/`posts`，沿用 `application`/`interview`/`reminder`/`interview_note`。按赵蔚 D2 交付（`T13-数据库增量变更清单` + `mvp2-migration-plan.md` §1/§2）落：M-1 `interview.status` 值域（`CANCELED→CANCELLED`、`DONE→ARCHIVED`、`NOT NULL`）；M-2 `reminder.status` 值域扩为 `PENDING/SENT/FAILED/CANCELLED`、`NOT NULL`；M-3 `holland_profile.expected_industry` `VARCHAR(128)→JSON`（旧列改名 `expected_industry_v1`，P5 才删）；A-1 新表 `student_intent`；A-2 `v_dashboard` 13→18 列（+`reminder` JOIN）；A-3/A-4/A-5 三组索引；**替换唯一键：删除旧 `uk_note_source_url(source_url)`，只留新增 `uk_note_student_url(student_id, source_url)`——跨学生同链接各自 201，同学生重复 409**（面经不加正文字段，D-7；前提存量 0 行，非空先查重、插 P1.5 清洗）。执行按 §2 分 P0–P5 六阶段，产出 `002_mvp2.sql` + `002_mvp2_rollback.sql` | D-4 / D-5 / D-6（落地无 DDL）；迁移类无业务 AC | 赵蔚 | 待回填 | 无（先于业务） | 迁移可执行；旧数据兼容；回滚可执行；迁移后 MVP1 回归通过（28 条通过项）。**D-6**：`student_intent` 为唯一写入源，同事务内刷新 `holland_profile` 的 `intent_cities` / `expected_industry` 快照，读路径不变。**闸门**：P3 八条校验全绿才放行 P4；**P5 删 `expected_industry_v1` 为不可逆点，需评审签字，§3 必须给 P5 可执行的回滚脚本名**（PPT「无回滚扣 0.5」硬扣项）；§3 回滚 / §4 兼容 / §5 回归由 D3 补齐 | 待开始（D1 清单 + D2 §1/§2 已交，DDL 未执行） |
 | T14 | 投递创建接口（成功路径） | MVP2-M4-1 | 卢果 | 待回填 | T13 | 待 D3 | 待开始 |
 | T15 | 投递重复与状态非法校验（幂等） | MVP2-M4-2 / MVP2-M4-3 | 卢果 | 待回填 | T14 | 待 D3 | 待开始 |
 | T16 | 投递状态流转与自动过期（状态机）；**D-5** 加 `JobIdResolver`：启动按 job 表行序建 `J001→1/J002→2/J003→3` 静态映射，解析失败返 400 `INVALID_JOB_ID` 不写库（404 留给「application 不存在」）；启动时 job 行数与映射表长度不一致直接启动失败（不静默兜底） | MVP2-M4-4 | 熊尚华 | 待回填 | T14 | 待 D3 | 待开始 |
-| T17 | 面经发布与列表：**MVP2-M7-1 为「发布外链 + 元信息，不含正文」**（不加正文字段，`isDemo=false`）；M7-3 幂等由 T13 新增唯一键 `uk_note_student_url(student_id, source_url)` 保证（旧 `uk_note_source_url` 保留不动） | MVP2-M7-1 / MVP2-M7-2 / MVP2-M7-3 | 卢果 | 待回填 | T13 | 待 D3；幂等由新增唯一键保证，`student_id` 为空时应用层先查后插兜底 | 待开始 |
+| T17 | 面经发布与列表：**MVP2-M7-1 为「发布外链 + 元信息，不含正文」**（不加正文字段，`isDemo=false`）；M7-3 幂等由 T13 的 `uk_note_student_url(student_id, source_url)` 保证（旧 `uk_note_source_url` 已删、只留新键；跨学生同链接各自 201，同学生重复 409） | MVP2-M7-1 / MVP2-M7-2 / MVP2-M7-3 | 卢果 | 待回填 | T13 | 待 D3；幂等由新唯一键保证，`student_id` 为空时应用层先查后插兜底 | 待开始 |
 | T18a | 面试提醒规则与幂等键设计（人工）；**D-4** 改期用 UPDATE 覆盖同一行：按 `(interview_id, node_type)` 更新 `remind_at`，`status` 回 `PENDING`，`retry_count` 归零，清空 `sent_at` / `fail_reason`；已过期未发送节点置 `CANCELLED`；取消面试五节点全置 `CANCELLED`，不删除不重插（依赖 M-2 的 `CANCELLED` 值域） | MVP2-M6-1 | 熊尚华 | 待回填 | T13 | 待 D3 | 待开始 |
 | T18b | 定时扫描与重复执行不重复提醒（按人工幂等键；依赖 A-5 `idx_reminder_due(status, remind_at)`） | MVP2-M6-2 / MVP2-M6-3 | 熊尚华 | 待回填 | T18a | 待 D3 | 待开始 |
 | T19 | 看板统计聚合（读 `v_dashboard` 18 列，A-2） | MVP2-M8-1 / MVP2-M8-2 | 熊尚华 | 待回填 | T14 / T17 | 待 D3 | 待开始 |
@@ -38,7 +38,7 @@
 > T20 拆分（12-18 陈雪确认）：原 T20 一条绑 4 条 FE AC 超规则 4 上限 → 拆 T20a（FE-1~3，3 条）+ T20b（FE-4，1 条，依赖 T20a）；FE-4 是 mock 兜底与 FE-1~3 真实数据对接不同质，拆开验收更干净。拆后任务总数 **12 个**，在 PPT「8–12 个」上限内。
 > 四条拍板（D-7 面经不加正文 / D-4 改期 UPDATE 同一行 / D-5 加 JobIdResolver / D-6 student_intent 唯一写入源）已挂到对应任务行，见验收标准列。
 > T20a 依赖修正（12-18 晚陈雪）：FE-1/2/3 的简历 / 画像 / 推荐三页对应 MVP1 已有端点，**无后端前置**、D2 起即可并行（只依赖自身 `http.ts`）；T20b 仍依赖 T20a。T22 仍等 `T14–T20b`。
-> T13 段已按赵蔚 D2 两份文档（12-18）对账：变更项 M-1~M-3 + A-1~A-5 + 新增唯一键 `uk_note_student_url`，D-4/D-5/D-6 无 DDL；三条既定口径（`v_dashboard` 放 P1 由 P3 校验；先收紧 `NOT NULL` 再回填，前提存量 0 行、否则插 P1.5 清洗；M-3 整串单元素转换，存量非空需先确认拆分规则）。
+> T13 段已按赵蔚 D2 两份文档（12-18）对账：变更项 M-1~M-3 + A-1~A-5 + 替换唯一键（12-19 陈雪 fc3f51c：删 `uk_note_source_url`、只留 `uk_note_student_url`），D-4/D-5/D-6 无 DDL；三条既定口径（`v_dashboard` 放 P1 由 P3 校验；先收紧 `NOT NULL` 再回填，前提存量 0 行、否则插 P1.5 清洗；M-3 整串单元素转换，存量非空需先确认拆分规则）。
 
 ## 三、依赖顺序与关键路径
 
@@ -65,16 +65,17 @@ T22 ← 等 T14–T20b 全部（含 T20a/T20b）
   - 贾小舒：T22
 - T19 同时等 T14、T17；T20a 无后端前置（三页对应 M1/M2/M3 已有端点，只依赖自身 `http.ts`）；T20b 等 T20a；T22 等 T14–T20b 全部。
 
-## 四、12-18 晚口径更新（已定稿）
+## 四、12-18 晚 / 12-19 口径更新（已定稿）
 
-1. **T17 幂等键已定**：M7-3 按 spec 走——**T13 新增唯一键 `uk_note_student_url(student_id, source_url)`，旧 `uk_note_source_url` 保留**；T17 验收标准写「幂等由新增唯一键保证，`student_id` 为空时应用层先查后插兜底」。原「按现有 UK、留 MVP3」被否决，L-3 关闭。
+1. **T17 幂等键已定**：M7-3 按 spec 走——**T13 替换唯一键：删旧 `uk_note_source_url(source_url)`、只留新增 `uk_note_student_url(student_id, source_url)`**（12-19 陈雪 fc3f51c 修正，原「旧 UK 保留」作废）；跨学生同链接各自 201，同学生重复 409；存量 0 行前提，非空先查重、插 P1.5 清洗。T17 验收标准写「幂等由新唯一键保证，`student_id` 为空时应用层先查后插兜底」。原「按现有 UK、留 MVP3」被否决，L-3 关闭。
 2. **T16 业务码已定**：`INVALID_JOB_ID`（HTTP 400；jobId 在 body 里非路径资源，404 留给「application 不存在」）。MVP2 新增错误码共 5 个；T-9 关闭。
 3. **P5 回滚**：D3 补 §3 回滚脚本必须给 P5 可执行的回滚脚本名（PPT「T11/T13 无回滚扣 0.5」硬扣项），已写进 T13 验收标准；T-10 陈雪同意，D3 在 `architecture.md` §4.6 补一句「改期/取消按 `(interview_id, node_type)` UPDATE 覆盖同一行，已过期节点置 `CANCELLED`，不删除不重插」。
 4. **迁移计划归属确认**：赵蔚主笔、陈雪 D4 校对，贾小舒不代写；三条既定口径（`v_dashboard` 放 P1 由 P3 校验、先收紧 `NOT NULL` 再回填、M-3 整串单元素转换）陈雪已认可，由赵蔚写进 migration-plan 正文。
 5. **T20 拆分已确认**（12-18 晚陈雪）：拆 `T20a`（MVP2-FE-1 / FE-2 / FE-3，3 条）+ `T20b`（MVP2-FE-4，1 条，依赖 T20a）。原 4 条并一任务超规则 4 上限（P14「单任务超 3 条 AC 视为拆解不充分」）；拆后共 **12 个任务**，在 PPT「8–12 个」上限内。T22 依赖改 `T14–T20b`。
 6. **T20a 依赖修正**（12-18 晚陈雪）：FE-1/2/3 三页对应 M1 简历 / M2 画像 / M3 推荐，MVP1 端点已有 → **无后端前置**，D2 起即可并行（只依赖自身 `http.ts`）；T20b 仍等 T20a，T22 仍等 T14–T20b。关键路径回落到 `T13 → T17 → T18a → T18b → T22`（5 任务 4 跳）。
 7. **AC 回填对齐**（12-18 卢果）：卢果的旧任务表 T11–T20 对照定稿 T13–T22（旧 T11→T13、T12→T14、T13→T15、T14→T16、T15→T17、T16a→T18a、T16b→T18b、T17→T19、T18→T20a/T20b、T20→T22）。AC 绑定按定稿编号落表：T14=M4-1、T15=M4-2/M4-3、T16=M4-4、T17=M7-1/M7-2/M7-3（原表写 M6 是串号）、T18a=M6-1、T18b=M6-2/M6-3、T19=M8-1/M8-2、T20a=FE-1~3、T20b=FE-4、T13 不绑业务 AC、T22 绑 12 条后端 AC（M4 4 + M6 3 + M7 3 + M8 2，FE 4 条由 T20a/T20b 自验，见第 8 条）。T13 迁移清单复核：`interview_note` **不加 `body` 列**（陈雪 12-17 定稿「面经不加正文」、spec 写「沿用，只补唯一键」），`interview.status` 注释 `CANCELED→CANCELLED` 并补 `DONE→ARCHIVED`，`reminder.status` 值域扩为 `PENDING/SENT/FAILED/CANCELLED`，不新建 `applications`/`interview_records`/`posts`——后两项与「不新建」同现有 T13，一致。
-8. **陈雪 12-18 晚收口（5 条）**：① 任务编号统一用定稿 T13–T22（旧 T11–T20 作废，含旧 T19→T21、旧 T20→T22）；② T13 不加 `interview_note.body`（D-7 零结构变更，只加 `uk_note_student_url(student_id, source_url)`，旧 `uk_note_source_url` 保留；面经正文留 MVP3）；③ jobId 解析失败返 **400 `INVALID_JOB_ID`**（非 404，404 留给「application 不存在」），MVP2 新增错误码共 5 个；④ 越权不另编 MVP2-M4-5，保留在 M4-2/M4-3 异常流：路径指名他人资源（`/applications/{id}` 属他人）→ 404 不暴露存在性，显式查询他人聚合数据（`/dashboard?studentId=他人`）→ 403 `DASHBOARD_FORBIDDEN`（陈雪 D4 补进 `mvp2-scope.md` 第五节）；⑤ **T22 只绑 12 条后端 AC**（M4×4 + M6×3 + M7×3 + M8×2），FE-1~4 由 T20a/T20b 自验，不并进 T22（撤回 v0.7 的「全部 16 条」）。
+8. **陈雪 12-18 晚收口（5 条）**：① 任务编号统一用定稿 T13–T22（旧 T11–T20 作废，含旧 T19→T21、旧 T20→T22）；② T13 不加 `interview_note.body`（D-7 面经不加正文，只加 `uk_note_student_url`，面经正文留 MVP3；旧键处置见第 9 条）；③ jobId 解析失败返 **400 `INVALID_JOB_ID`**（非 404，404 留给「application 不存在」），MVP2 新增错误码共 5 个；④ 越权不另编 MVP2-M4-5，保留在 M4-2/M4-3 异常流：路径指名他人资源（`/applications/{id}` 属他人）→ 404 不暴露存在性，显式查询他人聚合数据（`/dashboard?studentId=他人`）→ 403 `DASHBOARD_FORBIDDEN`（陈雪 D4 补进 `mvp2-scope.md` 第五节）；⑤ **T22 只绑 12 条后端 AC**（M4×4 + M6×3 + M7×3 + M8×2），FE-1~4 由 T20a/T20b 自验，不并进 T22（撤回 v0.7 的「全部 16 条」）。
+9. **唯一键最终口径（12-19 陈雪 fc3f51c 修正）**：`interview_note` 由「只补新键、旧键保留」改为「**替换唯一键**」——`002_mvp2.sql` **删除旧 `uk_note_source_url(source_url)`，只留新增 `uk_note_student_url(student_id, source_url)`**；效果：**跨学生同链接各自 201，同学生重复 409**（`student_id` 为空时应用层先查后插兜底）；前提存量 0 行，非空须先查重、插 P1.5 清洗。`spec/mvp2-scope.md` 同步修正：错误码计数改 5 个、补越权两行口径（路径指名他人资源 404 `NOT_FOUND` / 显式查询他人聚合数据 403 `DASHBOARD_FORBIDDEN`）。T13/T17 及脚注已同步。
 
 **仍待办（5 条，不在 T13–T22 编号内）**
 
@@ -108,3 +109,4 @@ T22 ← 等 T14–T20b 全部（含 T20a/T20b）
 | 2026-12-18 | v0.6 陈雪修正 T20a 依赖：FE-1~3 三页对应 M1/M2/M3 已有端点 → 无后端前置，D2 起可并行（只依赖自身 http.ts）；T20a 依赖列改「无」，T20b 仍依赖 T20a、T22 仍等 T14–T20b；关键路径回落 `T13 → T17 → T18a → T18b → T22`（5 任务 4 跳），次长 `T13 → T14 → T19 → T22`（3 跳）；第四节加第 6 条 | 贾小舒 |
 | 2026-12-18 | v0.7 按卢果 AC 回填对齐：T18a 对应 AC 收口为 `MVP2-M6-1`（去掉 M6-2）、T22 写明「全部 MVP2 AC（16 条）」；T13 的 M-2 写明 `reminder.status` 值域 `PENDING/SENT/FAILED/CANCELLED`；第四节加第 7 条（旧 T11–T20 → 定稿 T13–T22 对照；`interview_note` 加 `body` 列不做） | 贾小舒 |
 | 2026-12-18 | v0.8 按陈雪 21:49 收口：T22 对应 AC 改为「12 条后端 AC：M4-1~4 / M6-1~3 / M7-1~3 / M8-1~2；FE-1~4 由 T20a/T20b 自验」（撤回 v0.7 的「全部 16 条」）；脚注同步；第 7 条同步；第四节加第 8 条（编号/不加 body/jobId 400/越权不另编 M4-5/T22 绑 12 条） | 贾小舒 |
+| 2026-12-19 | v0.9 按陈雪 fc3f51c 修正：`interview_note` 唯一键改「删旧建新」——删 `uk_note_source_url(source_url)`、只留 `uk_note_student_url(student_id, source_url)`；跨学生同链接各自 201、同学生重复 409；存量 0 行前提、非空先查重插 P1.5 清洗；T13/T17/脚注/第 1、8 条同步，第四节加第 9 条；错误码 5 个、越权两行口径已入 spec | 贾小舒 |
