@@ -45,7 +45,7 @@ MVP2 范围冻结为 5 块，其余模块不改动：
 
 公共层复用：`ApiResponse`、`ErrorCode`、`BusinessException`、`GlobalExceptionHandler`、`RequestIdFilter`、`StudentIdentity`（`X-Student-Id`，缺省 `demo-student`）。
 
-**公共层需新增 5 个错误码**（现有枚举到 `JOB_LINK_INVALID` 为止）：
+**公共层需新增 8 个错误码**（现有枚举 10 个，到 `JOB_LINK_INVALID` 为止）：
 
 | 错误码 | HTTP | 触发 |
 |---|---|---|
@@ -54,6 +54,9 @@ MVP2 范围冻结为 5 块，其余模块不改动：
 | `REMINDER_SEND_FAILED` | 500 | 提醒重试 3 次仍失败 |
 | `DASHBOARD_FORBIDDEN` | 403 | 越权访问他人看板 |
 | `INVALID_JOB_ID` | 400 | 投递时 `jobId` 无法解析到 `job(id)`（`JobIdResolver` 失败），不写库 |
+| `INVALID_ARGUMENT` | 400 | 通用参数非法：`jobId` 缺失、状态值未知、`startTime` 早于当前、`pageSize > 100`、分区名非法、面经 url 缺失/非法 |
+| `RESOURCE_NOT_FOUND` | 404 | 通用资源不存在或非本人：`interviewId` / `applicationId` 不存在、路径指名访问他人资源 |
+| `DUPLICATE_RESOURCE` | 409 | 通用重复创建：同学生重复发布同一 url 的面经 |
 
 ## 四、状态流转
 
@@ -96,19 +99,24 @@ MVP2 范围冻结为 5 块，其余模块不改动：
 | 重复登记同一岗位 | 409 `ALREADY_APPLIED` | `(student_id, job_id)` 唯一约束 |
 | 并发重复登记 | 仅 1 个 201，其余 409 | `application.version` 乐观锁 |
 | 非法状态流转（`CLOSED`→`APPLIED`） | 409 `INVALID_STATUS_TRANSITION` | 状态字段不动 |
-| jobId 缺失 / 状态值非法 | 400（无业务码） | 不写库 |
-| 面试登记 startTime 早于当前 | 400（无业务码） | 不写库 |
-| 对已取消面试再次 PATCH | 409（无业务码） | 不重复推送 |
-| interviewId 不存在或非本人 | 404（无业务码） | 不暴露存在性 |
+| jobId 缺失 / 状态值非法 | 400 `INVALID_ARGUMENT` | 不写库 |
+| 投递时 jobId 无法解析为 `job(id)` | 400 `INVALID_JOB_ID` | 不写库 |
+| 请求未带 `X-Student-Id` 头 | 201，身份回落 `demo-student` | 不报错（MVP1 无登录态约定） |
+| 面试登记 startTime 早于当前 | 400 `INVALID_ARGUMENT` | 不写库 |
+| 对已取消面试再次 PATCH | 409 `INVALID_STATUS_TRANSITION` | 不重复推送 |
+| interviewId 不存在或非本人 | 404 `RESOURCE_NOT_FOUND` | 不暴露存在性 |
 | 定时扫描重复执行 | 不重复提醒 | `(interview_id, node_type)` |
 | 改期重建提醒节点 | 不撞唯一键：按 `(interview_id, node_type)` **UPDATE 覆盖同一行**，已过期节点置 `CANCELLED`，不删除不重插 | `(interview_id, node_type)` |
-| 提醒发送失败 3 次 | `REMINDER_SEND_FAILED` | 只更新状态，不新增行 |
-| 重复发布同一链接面经 | 409（无业务码） | `(student_id, url)` |
+| 提醒发送失败 3 次 | 500 `REMINDER_SEND_FAILED` | 只更新状态，不新增行 |
+| 发布面经缺 url 或 url 非法 | 400 `INVALID_ARGUMENT` | 不写库 |
+| 同学生重复发布同一链接面经 | 409 `DUPLICATE_RESOURCE` | `(student_id, url)` |
+| 跨学生发布同一链接面经 | 201，各自新增 1 条 | 旧全局唯一键已删除，互不拦截 |
+| 面经列表 `pageSize > 100` | 400 `INVALID_ARGUMENT` | 不查询 |
 | 越权访问他人看板 | 403 `DASHBOARD_FORBIDDEN` | 不返回他人数据 |
-| 路径指名访问他人资源（`/applications/{id}` 属他人） | 404 `NOT_FOUND` | 不暴露该资源是否存在 |
+| 路径指名访问他人资源（`/applications/{id}` 属他人） | 404 `RESOURCE_NOT_FOUND` | 不暴露该资源是否存在 |
 | 显式查询他人聚合数据（`/dashboard?studentId=他人`） | 403 `DASHBOARD_FORBIDDEN` | 查询意图明确，不存在存在性泄露问题 |
-| 分区名不合法 | 400（无业务码） | 不查询、不写库 |
-| 对看板发起写请求 | 405 Method Not Allowed | 只读模块 |
+| 分区名不合法 | 400 `INVALID_ARGUMENT` | 不查询、不写库 |
+| 对看板发起写请求 | 405 Method Not Allowed | 由 Spring 框架默认返回，不新增业务码 |
 
 ## 六、MVP2 AC 清单
 
