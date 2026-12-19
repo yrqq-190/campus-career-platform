@@ -19,12 +19,13 @@ import { demoPosts } from '@/mock/demo'
       <div class="page-head-text">
         <h2>面经广场</h2>
         <p class="page-sub">
-          面经发布与列表。同一个学生对同一个职位链接只保留一条记录，重复发布按幂等键合并。
+          面经发布与列表。MVP2 只发布外链与元信息（公司、岗位、方向、轮次），不收录正文；
+          同一学生对同一链接只保留一条记录，重复发布由幂等键拦下。
         </p>
       </div>
     </header>
 
-    <DemoNotice :endpoints="['POST /api/v1/posts', 'GET /api/v1/posts']" />
+    <DemoNotice :endpoints="['POST /api/v1/interview-notes', 'GET /api/v1/interview-notes']" />
 
     <div class="post-list">
       <ElCard
@@ -50,19 +51,27 @@ import { demoPosts } from '@/mock/demo'
         </template>
 
         <div class="post-body">
-          <ElTag
-            type="info"
-            effect="plain"
-            size="small"
-            class="round-tag"
-          >
-            {{ post.round }}
-          </ElTag>
-          <p class="post-summary">
-            {{ post.summary }}
-          </p>
+          <div class="post-tags">
+            <ElTag
+              type="info"
+              effect="plain"
+              size="small"
+            >
+              {{ post.direction }}
+            </ElTag>
+            <ElTag
+              type="info"
+              effect="plain"
+              size="small"
+            >
+              {{ post.round }}
+            </ElTag>
+          </div>
           <p class="post-source">
             来源链接：<code>{{ post.sourceUrl }}</code>
+          </p>
+          <p class="post-note">
+            按 M7-1，MVP2 只收外链与元信息，不收录正文。
           </p>
         </div>
       </ElCard>
@@ -122,20 +131,20 @@ import { demoPosts } from '@/mock/demo'
   flex-direction: column;
   gap: 8px;
 }
-.round-tag {
-  align-self: flex-start;
-}
-.post-summary {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.9;
-  color: #606266;
+.post-tags {
+  display: flex;
+  gap: 8px;
 }
 .post-source {
   margin: 0;
   font-size: 12px;
   color: #909399;
   word-break: break-all;
+}
+.post-note {
+  margin: 0;
+  font-size: 12px;
+  color: #c0c4cc;
 }
 .footnote {
   margin: 0;
