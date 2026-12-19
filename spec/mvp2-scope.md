@@ -30,7 +30,7 @@ MVP2 范围冻结为 5 块，其余模块不改动：
 | `application` | 沿用 | `status` 值域明确为 `APPLIED / VIEWED / INTERVIEWING / CLOSED`；沿用 `version` 乐观锁与唯一键 `(student_id, job_id)` |
 | `interview` | 沿用 | `status` 值域明确为 `SCHEDULED / RESCHEDULED / CANCELLED / ARCHIVED`；取消统一拼写 `CANCELLED`（双 L） |
 | `reminder` | 沿用 | `status` 值域扩为 `PENDING / SENT / FAILED / CANCELLED`；沿用唯一键 `(interview_id, node_type)` |
-| `interview_note` | 沿用，**只补唯一键** | 新增 `uk_note_student_url(student_id, source_url)`，支撑「同学生同链接」幂等；旧 `uk_note_source_url(source_url)` 保留不动。前提：存量 0 行，否则插 P1.5 清洗 |
+| `interview_note` | 沿用，**替换唯一键** | **删除**旧 `uk_note_source_url(source_url)`，**只留新增** `uk_note_student_url(student_id, source_url)`：跨学生同链接各自 201，同学生重复 409。前提：存量 0 行；若非空需先查重，插 P1.5 清洗 |
 | `holland_profile.expected_industry` | 类型变更 | `VARCHAR(128)` → `JSON`，对齐数组契约（MVP1 补丁 P1-06） |
 | `student_intent` | 落库 | 意向城市 / 期望行业由内存转持久化 |
 
@@ -45,7 +45,7 @@ MVP2 范围冻结为 5 块，其余模块不改动：
 
 公共层复用：`ApiResponse`、`ErrorCode`、`BusinessException`、`GlobalExceptionHandler`、`RequestIdFilter`、`StudentIdentity`（`X-Student-Id`，缺省 `demo-student`）。
 
-**公共层需新增 4 个错误码**（现有枚举到 `JOB_LINK_INVALID` 为止）：
+**公共层需新增 5 个错误码**（现有枚举到 `JOB_LINK_INVALID` 为止）：
 
 | 错误码 | HTTP | 触发 |
 |---|---|---|
@@ -105,6 +105,8 @@ MVP2 范围冻结为 5 块，其余模块不改动：
 | 提醒发送失败 3 次 | `REMINDER_SEND_FAILED` | 只更新状态，不新增行 |
 | 重复发布同一链接面经 | 409（无业务码） | `(student_id, url)` |
 | 越权访问他人看板 | 403 `DASHBOARD_FORBIDDEN` | 不返回他人数据 |
+| 路径指名访问他人资源（`/applications/{id}` 属他人） | 404 `NOT_FOUND` | 不暴露该资源是否存在 |
+| 显式查询他人聚合数据（`/dashboard?studentId=他人`） | 403 `DASHBOARD_FORBIDDEN` | 查询意图明确，不存在存在性泄露问题 |
 | 分区名不合法 | 400（无业务码） | 不查询、不写库 |
 | 对看板发起写请求 | 405 Method Not Allowed | 只读模块 |
 
