@@ -15,16 +15,16 @@ import { demoApplications, summarizeApplications } from '@/mock/demo'
 const summary = computed(() => summarizeApplications(demoApplications))
 
 const cards = computed(() => [
-  { label: '投递总数', value: summary.value.total, hint: '含已过期' },
-  { label: '进行中', value: summary.value.active, hint: '已投递 / 笔试 / 面试' },
-  { label: '面试中', value: summary.value.interviewing, hint: '当前处于面试环节' },
-  { label: '已录用', value: summary.value.offers, hint: '状态为 offer' },
+  { label: '投递总数', value: summary.value.total, hint: '全部投递记录' },
+  { label: '进行中', value: summary.value.active, hint: '已投递 / 已查看 / 已约面' },
+  { label: '已约面', value: summary.value.interviewing, hint: '当前处于面试环节' },
+  { label: '已结束', value: summary.value.closed, hint: '终态，不再流转' },
 ])
 
-/** 录用率按「已录用 / 投递总数」算，分母为 0 时给 0 而不是 NaN。 */
-const offerRate = computed(() => {
+/** 结束占比按「已结束 / 投递总数」算，分母为 0 时给 0 而不是 NaN。 */
+const closedRate = computed(() => {
   const total = summary.value.total
-  return total === 0 ? 0 : Number(((summary.value.offers / total) * 100).toFixed(1))
+  return total === 0 ? 0 : Number(((summary.value.closed / total) * 100).toFixed(1))
 })
 </script>
 
@@ -34,12 +34,13 @@ const offerRate = computed(() => {
       <div class="page-head-text">
         <h2>数据看板</h2>
         <p class="page-sub">
-          投递、面试、录用的聚合统计。数字由投递明细现算，口径与投递记录页保持一致。
+          投递、面试、面经与提醒的分区聚合。看板按分区返回，单分区失败不影响其他分区；
+          数字由投递明细现算，口径与投递记录页保持一致。
         </p>
       </div>
     </header>
 
-    <DemoNotice :endpoints="['GET /api/v1/dashboard/summary']" />
+    <DemoNotice :endpoints="['GET /api/v1/dashboard', 'GET /api/v1/dashboard/sections/{section}']" />
 
     <div class="stat-grid">
       <ElCard
@@ -67,7 +68,7 @@ const offerRate = computed(() => {
       <template #header>
         <div class="card-head">
           <span class="card-title">状态分布</span>
-          <span class="count">录用率 {{ offerRate }}%</span>
+          <span class="count">已结束占比 {{ closedRate }}%</span>
         </div>
       </template>
 

@@ -2,14 +2,14 @@
 import { ElCard, ElTag } from 'element-plus'
 
 import DemoNotice from '@/components/DemoNotice.vue'
-import { demoInterviews } from '@/mock/demo'
+import { REMINDER_STATUS_LABEL, REMINDER_STATUS_TYPE, demoInterviews } from '@/mock/demo'
 
 /**
  * 面试提醒页（MVP2-FE-1 路由 /interview，MVP2-FE-4 演示数据标注）。
  *
  * T18a/T18b 的提醒规则与定时扫描后端未落地。这里展示提醒清单的数据形状
- * （时间、方式、是否已提醒），提醒的「发了 / 没发」由 `reminded` 表达，
- * 但全部是前端常量，不代表定时任务真的跑过。
+ * （时间、方式、提醒任务状态），状态按 spec 4.2 只有 PENDING / SENT / FAILED / CANCELLED，
+ * 改期或取消后旧提醒置 CANCELLED。全部是前端常量，不代表定时任务真的跑过。
  */
 </script>
 
@@ -19,13 +19,18 @@ import { demoInterviews } from '@/mock/demo'
       <div class="page-head-text">
         <h2>面试提醒</h2>
         <p class="page-sub">
-          投递状态流转到面试后自动生成的提醒清单。同一场面试的提醒按幂等键去重，
-          定时扫描重复执行不会重复发送。
+          已登记面试的提醒任务清单。同一场面试的提醒按 (interview_id, node_type) 去重，
+          定时扫描重复执行不会重复发送；改期或取消时旧提醒置为已取消，不删除不重插。
         </p>
       </div>
     </header>
 
-    <DemoNotice :endpoints="['GET /api/v1/interviews/reminders', 'POST /api/v1/interviews/{id}/remind']" />
+    <DemoNotice
+      :endpoints="[
+        'GET /api/v1/interviews/{interviewId}/reminders',
+        'PATCH /api/v1/interviews/{interviewId}',
+      ]"
+    />
 
     <ElCard
       shadow="never"
@@ -50,11 +55,11 @@ import { demoInterviews } from '@/mock/demo'
             <span class="reminder-mode">{{ interview.mode }}</span>
           </div>
           <ElTag
-            :type="interview.reminded ? 'success' : 'warning'"
+            :type="REMINDER_STATUS_TYPE[interview.reminderStatus]"
             effect="plain"
             size="small"
           >
-            {{ interview.reminded ? '已提醒' : '待提醒' }}
+            {{ REMINDER_STATUS_LABEL[interview.reminderStatus] }}
           </ElTag>
         </div>
       </div>

@@ -50,8 +50,8 @@ function statusType(status: ApplicationStatus): 'primary' | 'warning' | 'success
       <div class="page-head-text">
         <h2>投递记录</h2>
         <p class="page-sub">
-          投递创建、状态流转与自动过期的时间线视图。状态口径：已投递 → 笔试 → 面试 → 录用，
-          超过 30 天无流转按规则自动过期。
+          投递创建与状态流转的时间线视图。状态按 spec 4.1 只有四态：已投递 → 已查看 / 已约面 → 已结束，
+          已结束是终态；不允许回退到已投递或已查看。
         </p>
       </div>
     </header>
