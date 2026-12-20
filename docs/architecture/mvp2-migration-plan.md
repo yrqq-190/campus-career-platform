@@ -2,7 +2,7 @@
 
 > 主笔：赵蔚 · 第 13 周 D2（2026-12-18）
 > 锚点：`main` @ `d35c059142f4be021c99e714a9a2d8e389d11a28`（2026-12-17 15:42:38 +0000）
-> 上游依据：`docs/architecture/T13-数据库增量变更清单-赵蔚.md` + `spec/mvp2-scope.md` + 陈雪 2026-12-18 裁定（D-4 / D-5 / D-6 / D-7）与最终定稿（`interview_note` 唯一键替换 + 5 个错误码）
+> 上游依据：`docs/architecture/T13-数据库增量变更清单-赵蔚.md` + `spec/mvp2-scope.md` + 陈雪 2026-12-18 裁定（D-4 / D-5 / D-6 / D-7）与最终定稿（`interview_note` 唯一键替换），错误码数量按 `spec/mvp2-scope.md` @ `e6d62c8` 校准为 8 个
 > 本文范围：**§1 变更项、§2 迁移步骤（D2 交付）+ §3 回滚脚本、§4 旧数据兼容、§5 MVP1 回归清单（D3 补齐）**。
 > 本文只写计划，**不执行任何 DDL，不改 `db/schema.sql`，不改 `src/`**。
 
@@ -10,7 +10,7 @@
 
 | 章节 | 内容 | 状态 |
 |---|---|---|
-| §1 | 变更项（M-1～M-4、A-1～A-5、D-4～D-6 落地、5 个错误码） | 本次交付 |
+| §1 | 变更项（M-1～M-4、A-1～A-5、D-4～D-6 落地、8 个错误码） | 本次交付 |
 | §2 | 迁移步骤（P0～P5 分阶段） | 本次交付 |
 | §3 | 回滚脚本（7 个脚本正文 + 执行顺序 + P5 专用回滚） | D3 交付 |
 | §4 | 旧数据兼容（存量核实 + 查重 / P1.5 清洗 SOP） | D3 交付 |
@@ -45,7 +45,7 @@
 |---|---|
 | 现状 | 列注释为 `CANCELED`（单 L）+ `DONE`；`status VARCHAR(16) DEFAULT 'SCHEDULED'`，**可空** |
 | 目标 | `CANCELLED`（双 L）；`DONE` 并入 `ARCHIVED`；值域 `SCHEDULED / RESCHEDULED / CANCELLED / ARCHIVED`；改 `NOT NULL` |
-| 依据 | `spec/mvp2-scope.md` §二第 31 行、§4.2 第 79 行 |
+| 依据 | `spec/mvp2-scope.md` §二第 31 行、§4.2 第 82 行 |
 | 变更动作 | P1 改列定义（`MODIFY COLUMN`）；P2 两条反向 `UPDATE` 回填存量 |
 | 存量影响 | MVP1 无任何代码写该表、`seed.sql` 无插入行 → 生产与演示环境预期 0 行；手工造数环境由 P2 覆盖 |
 
@@ -65,7 +65,7 @@ ALTER TABLE interview
 |---|---|
 | 现状 | 值域 `PENDING / SENT / FAILED`，`status VARCHAR(16) DEFAULT 'PENDING'`，**可空** |
 | 目标 | 追加 `CANCELLED`；改 `NOT NULL`；供 D-4 的「过期节点置 `CANCELLED`」使用 |
-| 依据 | `spec/mvp2-scope.md` §二第 32 行、§4.2 第 81 行 |
+| 依据 | `spec/mvp2-scope.md` §二第 32 行、§4.2 第 84 行 |
 | 变更动作 | P1 改列定义；**P2 无数据回填**（现有三个值均落在目标值域内，属于纯扩展） |
 
 ```sql
@@ -98,7 +98,7 @@ ALTER TABLE holland_profile ADD COLUMN expected_industry JSON NULL
 
 | 项 | 内容 |
 |---|---|
-| 依据 | `spec/mvp2-scope.md` §二第 34 行、§七第 161 行；`docs/architecture.md` 第 449 行；补丁 P1-06 / Issue #175 |
+| 依据 | `spec/mvp2-scope.md` §二第 34 行、§七第 171 行；`docs/architecture.md` 第 449 行；补丁 P1-06 / Issue #175 |
 | 动机 | 与 `intent_cities` / `recommend_dirs` / `skill_gaps` 三列同构；D-6 的快照写入必须是数组，`VARCHAR(128)` 会截断 |
 | 存量影响 | MVP1 画像由内存仓储生成，库内预期 0 行；手工造数环境按 §2.4 转换 |
 | 不可逆性 | JSON → VARCHAR 只能留首段，数组信息丢失。故 P5 删旧列必须排在最后，且需观察窗口 |
@@ -215,7 +215,7 @@ ALTER TABLE reminder    ADD KEY idx_reminder_due (status, remind_at);
 | 项 | 内容 |
 |---|---|
 | 变更动作 | `DROP INDEX uk_note_source_url` + `ADD UNIQUE KEY uk_note_student_url (student_id, source_url)`，两步 |
-| 判重口径 | 跨学生同链接各自 `201`；同学生重复同链接 `409` |
+| 判重口径 | 跨学生同链接各自 `201`；同学生重复同链接 `409 DUPLICATE_RESOURCE`（spec `e6d62c8` 新增通用码，§五异常流同步） |
 | 前提 | 存量 0 行，删旧键无风险；**非空需先查重，否则插 P1.5 清洗** |
 | `student_id` 非空保障 | 由 `X-Student-Id` 头兜底为 `demo-student`，恒非空，新键 `(student_id, source_url)` 有效 |
 
@@ -234,9 +234,9 @@ ALTER TABLE interview_note ADD UNIQUE KEY uk_note_student_url (student_id, sourc
 > **删旧键前提（硬性）**：`uk_note_source_url` 是单列 UK，删旧键后同 URL 可被不同学生各发一次，语义从「全库唯一」变为「学生内唯一」。因此 P0 必须确认 `interview_note` 存量 0 行；非空则先查重（`SELECT source_url, COUNT(*) FROM interview_note GROUP BY source_url HAVING COUNT(*) > 1`），有重复则插 P1.5 清洗后再执行。
 > **回滚**：`DROP INDEX uk_note_student_url` + `ADD UNIQUE KEY uk_note_source_url (source_url)` 反向重建；回滚前需确认无「跨学生同 URL」数据，否则旧单列 UK 会冲突。
 
-### 1.10 MVP2 新增错误码（5 个）
+### 1.10 MVP2 新增错误码（8 个）
 
-陈雪定稿同步补全 MVP2 错误码，供 M4 / M6 / M7 / M8 各端点统一引用，避免各实现自造：
+陈雪定稿先补 5 个，`spec/mvp2-scope.md` @ `e6d62c8` 再补 3 个通用码，合计 8 个，供 M4 / M6 / M7 / M8 各端点统一引用，避免各实现自造：
 
 | 错误码 | HTTP | 触发场景 | 数据影响 | 归属模块 |
 |---|---|---|---|---|
@@ -245,8 +245,12 @@ ALTER TABLE interview_note ADD UNIQUE KEY uk_note_student_url (student_id, sourc
 | `INVALID_STATUS_TRANSITION` | 409 | 状态机非法跃迁（如 `CLOSED` → `APPLIED`） | 状态不变，不写库 | M4 / M6 |
 | `DASHBOARD_FORBIDDEN` | 403 | 越权访问他人看板数据 | 只读拦截，无副作用 | M8 |
 | `REMINDER_SEND_FAILED` | 500 | 提醒投递通道失败且重试耗尽 | `reminder.status` 置 `FAILED`，记 `fail_reason`，`retry_count` 递增 | M6 |
+| `INVALID_ARGUMENT` | 400 | 通用参数非法：`jobId` 缺失、状态值未知、`startTime` 早于当前、`pageSize > 100`、分区名非法、面经 `url` 缺失/非法 | 不写库、不查询 | M4 / M6 / M7 / M8 |
+| `RESOURCE_NOT_FOUND` | 404 | 通用资源不存在或非本人：`interviewId` / `applicationId` 不存在、路径指名访问他人资源 | 只读拦截，不暴露存在性 | M4 / M6 |
+| `DUPLICATE_RESOURCE` | 409 | 通用重复创建：同学生重复发布同一 `url` 的面经 | 不新增面经行 | M7 |
 
 > 其中 `INVALID_JOB_ID` 即 T13 清单 T-9 待定的「400 业务码名」，本次定稿关闭该待办。`ALREADY_APPLIED` 与 `architecture.md` §4.4、ADR-001 保持一致，非新增口径。
+> 后 3 个（`INVALID_ARGUMENT` / `RESOURCE_NOT_FOUND` / `DUPLICATE_RESOURCE`）来源为 `spec/mvp2-scope.md` @ `e6d62c8` §三「公共层需新增 8 个错误码」，不是迁移引入的新口径；它们只影响端点行为，不影响任何 DDL。
 
 ### 1.11 §1 范围声明
 
@@ -887,3 +891,4 @@ mvn -B "-Dtest=ResumeControllerTest,ResumeFileValidatorTest,ResumeArchiveControl
 | 2026-12-18（D2 定稿） | `interview_note` 由「零结构变更」改为「M-4 唯一键替换」：删 `uk_note_source_url`、只留 `uk_note_student_url (student_id, source_url)`，跨学生同链接各自 201、同学生重复同链接 409；§1.1 总览、§1.9、§2.3 P1 步骤、§2.5 P3 校验（+P3-9/P3-10）、§2.8 清单同步；新增 §1.10 五个错误码（`INVALID_JOB_ID`/`ALREADY_APPLIED`/`INVALID_STATUS_TRANSITION`/`DASHBOARD_FORBIDDEN`/`REMINDER_SEND_FAILED`）；§3 登记 7 个回滚脚本名（含 P5 专用 `P5_restore_expected_industry_v1.sql`） | 陈雪 2026-12-18 最终定稿（截图确认） |
 | 2026-12-18（D2 引用校准） | 按 7c9a3ba 版 spec 修引用行号：§1.2、§1.3、§1.4；§1.1 悬空引用改为 D-5 裁定与 §二第 26 行「不新建表」；唯一键结论不变 | `spec/mvp2-scope.md` @ `7c9a3ba` |
 | 2026-12-19（D3） | 补齐 §3 回滚脚本（7 个脚本正文 + 逆序执行表 + P5 专用回滚与能力边界）、§4 旧数据兼容（五表 `COUNT` 核实、`seed.sql` 3 行面经口径、P1.5 清洗 SOP、双 profile 差异）、§5 MVP1 回归清单（28 条 AC 逐条命令 + 一条命令跑 24 条）；§2.2 P0-8 的「预期 0」按纯空库口径补注，正文未改；M-4 结论维持「删旧键 + 加新复合键」 | 陈雪 2026-12-19 M-4 定稿 + 第 13 周 D3 |
+| 2026-12-20（D4 引用校准） | 按 `e6d62c8` 版 spec 修行号与错误码数量：§1.2 → §4.2 第 82 行、§1.3 → §4.2 第 84 行、§1.4 → §七第 171 行；§1.10 由 5 个错误码补到 8 个（新增 `INVALID_ARGUMENT` / `RESOURCE_NOT_FOUND` / `DUPLICATE_RESOURCE`）；§1.9 面经重复 409 补业务码 `DUPLICATE_RESOURCE`；M-4 结构结论不变 | `spec/mvp2-scope.md` @ `e6d62c8`（Issue #209 / PR #223） |
