@@ -49,7 +49,32 @@ public enum ErrorCode {
 
     // ---- M3 岗位推荐与外链 ----
     /** 岗位外链已失效，点击时返回 404，并给出同关键词重检信息。AC-3 */
-    JOB_LINK_INVALID(HttpStatus.NOT_FOUND, "该链接可能已失效，已为您按关键词重新检索");
+    JOB_LINK_INVALID(HttpStatus.NOT_FOUND, "该链接可能已失效，已为您按关键词重新检索"),
+
+    // ---- MVP2 公共层新增（spec/mvp2-scope.md §三，共 8 个） ----
+    /** 同学生同岗位重复登记（MVP2-M4-2） */
+    ALREADY_APPLIED(HttpStatus.CONFLICT, "该岗位已登记投递，请勿重复提交"),
+
+    /** 状态流转非法（MVP2-M4-3） */
+    INVALID_STATUS_TRANSITION(HttpStatus.CONFLICT, "当前状态不允许该流转"),
+
+    /** 提醒重试 3 次仍失败（MVP2-M6-2） */
+    REMINDER_SEND_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "提醒发送失败，请稍后重试"),
+
+    /** 越权访问他人看板（MVP2-M8-2） */
+    DASHBOARD_FORBIDDEN(HttpStatus.FORBIDDEN, "无权访问他人看板数据"),
+
+    /** 投递时 jobId 无法解析到 job(id)（MVP2-M4-1），HTTP 400 */
+    INVALID_JOB_ID(HttpStatus.BAD_REQUEST, "岗位标识无法解析，请确认岗位是否存在"),
+
+    /** 通用参数非法：jobId 缺失、状态值未知、pageSize > 100、面经 url 缺失/非法等 */
+    INVALID_ARGUMENT(HttpStatus.BAD_REQUEST, "请求参数不合法"),
+
+    /** 通用资源不存在或非本人（interviewId / applicationId 不存在、路径指名他人资源） */
+    RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "资源不存在或无权访问"),
+
+    /** 通用重复创建：同学生重复发布同一 url 的面经（MVP2-M7-3） */
+    DUPLICATE_RESOURCE(HttpStatus.CONFLICT, "记录已存在，请勿重复创建");
 
     private final HttpStatus httpStatus;
     private final String defaultMessage;
