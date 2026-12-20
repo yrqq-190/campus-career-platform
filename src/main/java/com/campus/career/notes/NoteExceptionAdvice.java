@@ -1,6 +1,7 @@
 package com.campus.career.notes;
 
 import com.campus.career.common.ApiResponse;
+import com.campus.career.common.ErrorCode;
 import com.campus.career.common.RequestIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -9,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -40,6 +42,19 @@ public class NoteExceptionAdvice {
         log.warn("面经列表方法参数校验失败 uri={}", request.getRequestURI());
         return ResponseEntity.badRequest()
                 .body(new ApiResponse<>(VALIDATION_ERROR, "请求参数不合法",
+                        requestId(request), null));
+    }
+
+    /**
+     * 请求体不是合法 JSON 或字段类型不匹配：按 spec 通用参数码 400 INVALID_ARGUMENT 返回，
+     * 不落入 common 的 500 兜底。
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUnreadable(HttpMessageNotReadableException ex,
+                                                              HttpServletRequest request) {
+        log.warn("面经请求体解析失败 uri={}", request.getRequestURI());
+        return ResponseEntity.badRequest()
+                .body(new ApiResponse<>(ErrorCode.INVALID_ARGUMENT.name(), "请求体不合法",
                         requestId(request), null));
     }
 
