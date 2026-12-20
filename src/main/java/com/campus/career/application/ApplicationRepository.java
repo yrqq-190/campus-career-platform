@@ -6,8 +6,9 @@ import java.util.Optional;
 /**
  * M4 投递记录的存储端口。
  *
- * <p>内存实现用于默认 profile 与契约测试；落库实现待 T13 迁移合并后接入，
- * 服务层只依赖本接口。
+ * <p>唯一约束 {@code (student_id, job_id)} 与乐观锁 {@code version} 由实现的原子方法承载：
+ * {@link #insertIfAbsent} 模拟数据库唯一约束冲突，{@link #updateWithVersion} 模拟
+ * {@code UPDATE ... WHERE id = ? AND version = ?}。
  */
 public interface ApplicationRepository {
 
@@ -17,8 +18,19 @@ public interface ApplicationRepository {
     /** 某学生的全部投递记录，按标识升序。 */
     List<JobApplication> findByStudent(String studentId);
 
-    /** 写入新记录（T15 起由唯一约束 + 乐观锁方法替代）。 */
-    void save(JobApplication application);
+    /** 按学生 + 岗位查（唯一键口径）。 */
+    Optional<JobApplication> findByStudentAndJob(String studentId, String jobId);
+
+    /**
+     * 原子插入；同一学生同一岗位已存在时返回 {@code false}，不覆盖旧记录。
+     */
+    boolean insertIfAbsent(JobApplication application);
+
+    /**
+     * 乐观锁更新：仅当当前记录 {@code version} 等于 {@code expectedVersion} 时写入并返回 true；
+     * 否则返回 false，状态保持不变。
+     */
+    boolean updateWithVersion(JobApplication application, int expectedVersion);
 
     /** 生成下一个投递标识（内存 profile 用；落库由自增主键生成）。 */
     String nextId();
