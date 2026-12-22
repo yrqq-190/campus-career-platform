@@ -6,7 +6,7 @@ import java.util.Optional;
 /**
  * 面经存储端口。
  *
- * <p>落库实现接上后替换内存实现，Service 与 Controller 不改；当前 MVP1 用内存实现跑通契约。
+ * <p>落库实现接上后替换内存实现，Service 与 Controller 不改；当前用内存实现跑通契约。
  */
 public interface InterviewNoteRepository {
 
@@ -18,4 +18,19 @@ public interface InterviewNoteRepository {
 
     /** 写入或替换（收录端点与测试造数使用）。 */
     void save(InterviewNote note);
+
+    /**
+     * 同一学生是否已发布过同一链接。
+     *
+     * <p>对应 T13 的唯一键 {@code uk_note_student_url(student_id, source_url)}；
+     * 应用层先查后插作为兜底（{@code student_id} 为空时数据库唯一键不阻拦多个 NULL）。
+     */
+    default boolean existsByStudentAndSourceUrl(String studentId, String sourceUrl) {
+        if (studentId == null || sourceUrl == null) {
+            return false;
+        }
+        return findAll().stream()
+                .anyMatch(note -> studentId.equals(note.studentId())
+                        && sourceUrl.equals(note.url()));
+    }
 }
