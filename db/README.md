@@ -33,6 +33,6 @@ mysql -u root -p < db/grants.sql
 ## 约定
 
 - 字符集 `utf8mb4`，引擎 `InnoDB`
-- 所有表带 `created_at`；需要时带 `updated_at`
+- 新增表统一带 `created_at`；若某张表的时间语义更具体，用业务名（如 `generated_at`、`applied_at`），不强行再补一个 `created_at`
 - 演示数据必须带 `is_demo = 1` 标识（M7 AC-5）
 - 禁止在 SQL 中写入面经正文（M7 NFR-4）
