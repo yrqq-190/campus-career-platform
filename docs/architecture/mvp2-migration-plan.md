@@ -12,7 +12,7 @@
 |---|---|---|
 | §1 | 变更项（M-1～M-4、A-1～A-5、D-4～D-6 落地、8 个错误码） | 本次交付 |
 | §2 | 迁移步骤（P0～P5 分阶段） | 本次交付 |
-| §3 | 回滚脚本（7 个脚本正文 + 执行顺序 + P5 专用回滚） | D3 交付 |
+| §3 | 回滚脚本（8 个脚本正文 + 执行顺序 + P5 专用回滚） | D3 交付 |
 | §4 | 旧数据兼容（存量核实 + 查重 / P1.5 清洗 SOP） | D3 交付 |
 | §5 | MVP1 回归清单（28 条 AC 逐条命令） | D3 交付 |
 
@@ -465,7 +465,7 @@ ALTER TABLE holland_profile DROP COLUMN expected_industry_v1;
 
 ## §3 回滚脚本
 
-> 本节给出 7 个可执行脚本的正文，全部落盘在 `rollback/` 下。**本文只登记脚本正文，不执行、不提交 `db/schema.sql`。**
+> 本节给出 8 个可执行脚本的正文，全部落盘在 `rollback/` 下。**本文只登记脚本正文，不执行、不提交 `db/schema.sql`。**
 > SQL 一律沿用 §2.3 的 `PREPARE / EXECUTE` 守卫模式：条件不满足时执行 `DO 0`，整段可重复跑。
 
 ### 3.1 回滚分级、执行顺序与触发条件
@@ -477,15 +477,16 @@ ALTER TABLE holland_profile DROP COLUMN expected_industry_v1;
 | 1 | `rollback/P1_restore_note_source_url.sql` | P1-9 → P1-8 | M-4 换键后判重口径不符预期 |
 | 2 | `rollback/P1_drop_indexes.sql` | P1-6 | 索引引发写放大或执行计划回退 |
 | 3 | `rollback/P1_restore_v_dashboard.sql` | P1-7 | 看板 18 列视图引发读取异常 |
-| 4 | `rollback/P2_revert_status_values.sql` | P2-1 / P2-2 / P2-3、P1-4 / P1-5、P1-2 → P1-1 | 状态值域或 `expected_industry` 类型需退回 MVP1 |
-| 5 | `rollback/P1_drop_student_intent.sql` | P1-3 | 意向落库路径整体下架（P4-c 回退前提） |
-| — | `backup_before_t13.sql` | 全部（兜底） | 上述脚本均无法收敛时，整库恢复到迁移前 |
+| 4 | `rollback/P2_revert_status_values.sql` | P2-1 / P2-2、P1-4 / P1-5 | 面试状态值或 M-1 / M-2 列定义需退回 MVP1 |
+| 5 | `rollback/P1_restore_holland_profile_columns.sql` | P1-2 → P1-1（等价撤销 P2-3） | `expected_industry` 列结构需退回 MVP1 |
+| 6 | `rollback/P1_drop_student_intent.sql` | P1-3 | 意向落库路径整体下架（P4-c 回退前提） |
+| — | `rollback/backup_before_t13.sql` | 全部（兜底） | 上述脚本均无法收敛时，整库恢复到迁移前 |
 | — | `rollback/P5_restore_expected_industry_v1.sql` | P5 不可逆点 | **仅在 P5 已执行后使用**，是 P5 唯一回滚路径 |
 
 三个前置约束：
 
-1. **P5 之前**：走顺序 1～5，结构可完全回到 P0 状态；
-2. **P5 之后**：`expected_industry_v1` 已被物理删除，顺序 4 的第 3 段失效，只能靠 `P5_restore_expected_industry_v1.sql` 从迁移前快照重建；
+1. **P5 之前**：走顺序 1～6，结构可完全回到 P0 状态；
+2. **P5 之后**：`expected_industry_v1` 已被物理删除，顺序 5 的改名守卫失效，只能靠 `P5_restore_expected_industry_v1.sql` 从迁移前快照重建；
 3. **P4 已写入数据之后**回滚：先摘写端点、导出增量数据，再执行结构回滚，否则 `DROP TABLE student_intent` 会丢掉 P4-c 期间写入的意向。
 
 ### 3.2 备份：`backup_before_t13.sql`
@@ -611,7 +612,7 @@ SELECT COUNT(*) FROM information_schema.COLUMNS
 
 > 回滚此视图前必须先摘掉 P4-a 的看板读代码，否则读取 18 列的语句会因列缺失报错。
 
-### 3.6 顺序 4：`rollback/P2_revert_status_values.sql`（回滚 P2 回填 + M-1/M-2 列定义 + M-3 结构）
+### 3.6 顺序 4：`rollback/P2_revert_status_values.sql`（回滚 P2 状态回填 + M-1/M-2 列定义）
 
 ```sql
 -- ============ 段 1：M-1 值回滚（撤销 P2-1 / P2-2）============
@@ -627,16 +628,22 @@ ALTER TABLE interview
 ALTER TABLE reminder
   MODIFY COLUMN status VARCHAR(16) NULL DEFAULT 'PENDING'
   COMMENT 'PENDING/SENT/FAILED（MVP1 原值域）';
+```
 
--- ============ 段 3：M-3 结构复位（撤销 P1-2 → P1-1，并等价撤销 P2-3）============
--- 3.1 先删 JSON 新列（存在才删）；删列即丢弃 P2-3 的回填结果，故无需单独反向 UPDATE
+> 段 2 把 `status` 改回可空是**有意为之**：MVP1 基线即可空，回滚要还原基线而不是再造一个中间态。
+
+### 3.7 顺序 5：`rollback/P1_restore_holland_profile_columns.sql`（回滚 M-3 列结构）
+
+```sql
+-- ============ M-3 结构复位（撤销 P1-2 → P1-1，并等价撤销 P2-3）============
+-- 1. 先删 JSON 新列（存在才删）；删列即丢弃 P2-3 的回填结果，故无需单独反向 UPDATE
 SET @sql := IF((SELECT COUNT(*) FROM information_schema.COLUMNS
                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'holland_profile'
                   AND COLUMN_NAME = 'expected_industry') > 0,
                'ALTER TABLE holland_profile DROP COLUMN expected_industry', 'DO 0');
 PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
 
--- 3.2 再把旧列名改回原位（存在才改）
+-- 2. 再把旧列名改回原位（存在才改）
 SET @sql := IF((SELECT COUNT(*) FROM information_schema.COLUMNS
                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'holland_profile'
                   AND COLUMN_NAME = 'expected_industry_v1') > 0,
@@ -649,10 +656,10 @@ SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE FROM information_schema.COLUMNS
    AND COLUMN_NAME IN ('expected_industry', 'expected_industry_v1');
 ```
 
-> **段 3 的前提是 P5 尚未执行**。若 `expected_industry_v1` 已被 P5 删除，段 3.2 的守卫会跳过，列不会回来——此时改走 §3.9。
-> 段 2 把 `status` 改回可空是**有意为之**：MVP1 基线即可空，回滚要还原基线而不是再造一个中间态。
+> **本脚本的前提是 P5 尚未执行**。若 `expected_industry_v1` 已被 P5 删除，改名守卫会跳过，列不会回来——此时改走 §3.10。
+> 必须在 `P1_drop_student_intent.sql` 之前执行，避免意向表已删而画像列仍未复位的中间态。
 
-### 3.7 顺序 5：`rollback/P1_drop_student_intent.sql`（回滚 A-1）
+### 3.8 顺序 6：`rollback/P1_drop_student_intent.sql`（回滚 A-1）
 
 ```sql
 -- 执行前先确认 P4-c 未写入有效意向数据；有数据须先导出
@@ -666,17 +673,17 @@ SET @sql := IF((SELECT COUNT(*) FROM information_schema.TABLES
 PREPARE s FROM @sql; EXECUTE s; DEALLOCATE PREPARE s;
 ```
 
-> 顺序要求：本脚本必须**在** `P2_revert_status_values.sql` 之后执行——先让画像两列退回 `VARCHAR` 基线，再拆掉意向表，否则会出现「意向源已删、快照列还是 JSON」的悬空状态。
+> 顺序要求：本脚本必须**在** `P1_restore_holland_profile_columns.sql` 之后执行——先让画像列退回 `VARCHAR` 基线，再拆掉意向表，否则会出现「意向源已删、快照列还是 JSON」的悬空状态。
 
-### 3.8 P5 执行前的回滚能力边界
+### 3.9 P5 执行前的回滚能力边界
 
 | 时点 | 可回滚到 | 依据 |
 |---|---|---|
-| P1 完成、P2 未跑 | P0 结构 | 顺序 1～5，数据未动 |
-| P2 完成、P5 未跑 | P0 结构 + 数据 | 顺序 1～5，段 1 只回滚迁移前存量行 |
-| P5 已执行 | 列结构可重建、**数据只到快照粒度** | §3.9 专用脚本；迁移后新写入的 `expected_industry` 无法反解为多值串 |
+| P1 完成、P2 未跑 | P0 结构 | 顺序 1～6，数据未动；M-3 由独立脚本 `P1_restore_holland_profile_columns.sql` 复位 |
+| P2 完成、P5 未跑 | P0 结构 + 数据 | 顺序 1～6，顺序 4 只回滚迁移前存量状态行，顺序 5 等价撤销 P2-3 的 JSON 回填 |
+| P5 已执行 | 列结构可重建、**数据只到快照粒度** | §3.10 专用脚本；迁移后新写入的 `expected_industry` 无法反解为多值串 |
 
-### 3.9 P5 专用：`rollback/P5_restore_expected_industry_v1.sql`
+### 3.10 P5 专用：`rollback/P5_restore_expected_industry_v1.sql`
 
 P5 是唯一的不可逆点，本脚本是其**唯一回滚路径**：
 
@@ -710,7 +717,7 @@ SELECT COUNT(*) AS diff_rows
 2. 回填的是**迁移前原文**，P4/P5 期间通过意向端点写入的新行业**不会**回填到旧列，只留在 `expected_industry`（JSON）里；
 3. 旧列回填完成后是否把 JSON 列删掉、是否改回 `holland_profile` 写路径，需评审决定，**本脚本不自动做**。
 
-### 3.10 回滚后校验（每个脚本跑完都要过）
+### 3.11 回滚后校验（每个脚本跑完都要过）
 
 ```sql
 -- 1) 结构回到基线：以下三项预期为 0（新键/新索引/新表都不该存在）
@@ -892,3 +899,4 @@ mvn -B "-Dtest=ResumeControllerTest,ResumeFileValidatorTest,ResumeArchiveControl
 | 2026-12-18（D2 引用校准） | 按 7c9a3ba 版 spec 修引用行号：§1.2、§1.3、§1.4；§1.1 悬空引用改为 D-5 裁定与 §二第 26 行「不新建表」；唯一键结论不变 | `spec/mvp2-scope.md` @ `7c9a3ba` |
 | 2026-12-19（D3） | 补齐 §3 回滚脚本（7 个脚本正文 + 逆序执行表 + P5 专用回滚与能力边界）、§4 旧数据兼容（五表 `COUNT` 核实、`seed.sql` 3 行面经口径、P1.5 清洗 SOP、双 profile 差异）、§5 MVP1 回归清单（28 条 AC 逐条命令 + 一条命令跑 24 条）；§2.2 P0-8 的「预期 0」按纯空库口径补注，正文未改；M-4 结论维持「删旧键 + 加新复合键」 | 陈雪 2026-12-19 M-4 定稿 + 第 13 周 D3 |
 | 2026-12-20（D4 引用校准） | 按 `e6d62c8` 版 spec 修行号与错误码数量：§1.2 → §4.2 第 82 行、§1.3 → §4.2 第 84 行、§1.4 → §七第 171 行；§1.10 由 5 个错误码补到 8 个（新增 `INVALID_ARGUMENT` / `RESOURCE_NOT_FOUND` / `DUPLICATE_RESOURCE`）；§1.9 面经重复 409 补业务码 `DUPLICATE_RESOURCE`；M-4 结构结论不变 | `spec/mvp2-scope.md` @ `e6d62c8`（Issue #209 / PR #223） |
+| 2026-12-22（回滚脚本拆分） | M-3 列结构复位从 `P2_revert_status_values.sql` 段 3 拆为独立脚本 `P1_restore_holland_profile_columns.sql`；§3 脚本清单与 §3.1 逆序表由 7 个补到 8 个，顺序 1～6 及 P5 回滚能力边界同步更新 | 陈雪反馈（Issue #209 / PR #223） |
