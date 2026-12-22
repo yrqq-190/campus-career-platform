@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>协作规则与幻觉黑名单 · Campus Career Platform 文档站</title><style>
+:root{--bg:#0a0f1c;--panel:#0f1728;--fg:#e6ebf5;--mut:#8ea0bf;--line:#1b2540;--acc:#5b8cff;--ok:#3fbf87;--warn:#f0b34a}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.78 -apple-system,"Segoe UI",system-ui,sans-serif}
+.wrap{display:flex;min-height:100vh}
+aside{width:268px;flex:0 0 268px;border-right:1px solid var(--line);background:var(--panel);padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-weight:700;font-size:15px;margin:2px 6px 14px;letter-spacing:.2px}
+.brand small{display:block;color:var(--mut);font-weight:400;font-size:12px;margin-top:4px}
+.search{width:100%;margin:0 0 14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b1324;color:var(--fg);font-size:13px;outline:none}
+.search:focus{border-color:var(--acc)}
+.grp{margin-bottom:16px}.gt{color:var(--mut);font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;margin:0 6px 6px}
+.ln{display:block;padding:6px 10px;border-radius:7px;color:#c6d2ea;text-decoration:none;font-size:13.5px}
+.ln:hover{background:#131d33;color:#fff}.ln.on{background:#17233d;color:#fff;box-shadow:inset 2px 0 0 var(--acc)}
+main{flex:1;min-width:0;padding:34px 40px 90px;max-width:1020px}
+.crumb{color:var(--mut);font-size:12.5px;margin-bottom:6px}
+.src{margin:0 0 26px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#0d1526;color:var(--mut);font-size:12.5px;word-break:break-all}
+h1{font-size:27px;margin:6px 0 14px;letter-spacing:.2px}
+h2{font-size:20px;margin:36px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:16.5px;margin:26px 0 8px;color:#dbe6fb}
+p{margin:10px 0}hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.tw{overflow:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#131d33;position:sticky;top:0}
+code{background:#131d33;padding:2px 5px;border-radius:4px;font-size:12.5px}
+pre{background:#0c1424;border:1px solid var(--line);border-radius:9px;padding:14px;overflow:auto}pre code{background:none;padding:0}
+blockquote{margin:14px 0;padding:10px 14px;border-left:3px solid var(--acc);background:#101a2f;color:#b9c7e0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:18px 0}
+.card{display:block;padding:16px;border:1px solid var(--line);border-radius:12px;background:#0f1728;text-decoration:none;color:inherit;transition:.15s}
+.card:hover{border-color:var(--acc);transform:translateY(-2px)}
+.card b{display:block;font-size:14.5px;margin-bottom:6px}.card span{color:var(--mut);font-size:12.5px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.kbox{border:1px solid var(--line);border-radius:12px;padding:14px;background:#0f1728}
+.kbox i{display:block;color:var(--mut);font-size:12px;font-style:normal;margin-bottom:6px}
+.kbox b{font-size:22px;letter-spacing:.4px}.kbox b.ok{color:var(--ok)}.kbox b.warn{color:var(--warn)}
+footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
+@media(max-width:860px){aside{display:none}main{padding:24px 18px 70px}}
+</style></head>
+<body><div class="wrap">
+<aside>
+  <div class="brand">Campus Career Platform<small>MVP1 验收 · MVP2 增量拆解</small></div>
+  <input class="search" id="q" placeholder="搜索文档标题…" autocomplete="off">
+  <nav id="nav"><div class="grp"><div class="gt">总览</div><a class="ln" href="index.html" data-k="首页 ">首页</a></div><div class="grp"><div class="gt">MVP2 · 增量拆解</div><a class="ln" href="mvp2-scope.html" data-k="范围与 ac spec/mvp2-scope.md">范围与 AC</a><a class="ln" href="mvp2-plan.html" data-k="任务拆解 plans/mvp2-plan.md">任务拆解</a><a class="ln" href="mvp2-migration.html" data-k="迁移与回滚 docs/architecture/mvp2-migration-plan.md">迁移与回滚</a><a class="ln" href="mvp2-boundaries.html" data-k="复杂任务边界 docs/review/mvp2-task-boundaries.md">复杂任务边界</a></div><div class="grp"><div class="gt">MVP1 · 验收资产</div><a class="ln" href="mvp1-acceptance.html" data-k="验收记录 docs/acceptance/mvp1-acceptance.md">验收记录</a><a class="ln" href="mvp1-patch-list.html" data-k="补丁清单 docs/acceptance/mvp1-patch-list.md">补丁清单</a><a class="ln" href="mvp1-badpoints.html" data-k="spec 坏点 docs/acceptance/spec-badpoints.md">Spec 坏点</a><a class="ln" href="mvp1-hallucination.html" data-k="ai 幻觉日志 docs/acceptance/ai-hallucination-log.md">AI 幻觉日志</a><a class="ln" href="mvp1-demo-script.html" data-k="演示脚本 docs/demo/mvp1-demo-script.md">演示脚本</a><a class="ln" href="mvp1-rollback.html" data-k="演示基线回滚 docs/demo/mvp1-rollback.md">演示基线回滚</a><a class="ln" href="mvp1-s4.html" data-k="pr 闭环自查 docs/review/s4-selfcheck.md">PR 闭环自查</a></div><div class="grp"><div class="gt">规范与协作</div><a class="ln" href="mvp1-scope.html" data-k="mvp1 全局 ac 表 spec/mvp1-scope.md">MVP1 全局 AC 表</a><a class="ln on" href="claude.html" data-k="协作规则与幻觉黑名单 claude.md">协作规则与幻觉黑名单</a></div></nav>
+</aside>
+<main>
+  <div class="crumb">规范与协作</div>
+  <div class="src">源文件：<code>CLAUDE.md</code> · 生成时间：2026-12-22 15:50:49 UTC</div>
+  <h1>CLAUDE.md — Agent 协作规范</h1>
+<p>本文件是本地 AI Agent（Cursor / Claude Code）的入口规范，等同于 <code>agent-rules.md</code>；冲突时以 <code>agent-rules.md</code> 为准。</p>
+<h2>一、每次下发任务的输入三件套</h2>
+<ol><li><code>@spec/&lt;对应模块&gt;.md</code> 的 AC 条目</li><li><code>@CLAUDE.md</code>（本文件）</li><li>当前分支名</li></ol>
+<p>指令模板：</p>
+<blockquote>任务 T{编号}：实现 {端点/功能}，对应 {AC-x}。当前分支 {branch}。 约束：不得修改 spec/、db/ 与无关模块；不得新增未批准依赖；只改 {指定目录}。 请先生成 {AC-x} 的测试，断言：{逐条列出}。生成后暂停，等我确认再实现。</blockquote>
+<h2>二、红线</h2>
+<ul><li>不写未关联 Issue / spec / AC 的代码</li><li>不改测试断言让测试通过（测试自适配属评审拒绝项）</li><li>不越界修改 <code>spec/</code>、<code>docs/architecture.md</code>、<code>db/</code>、他人模块目录</li><li>不调用不存在的 API 或依赖（幻觉引用）</li><li>一个任务一个新会话，上下文只信 spec 与 plan</li></ul>
+<h2>三、目录约定</h2>
+<ul><li>后端代码 <code>src/main/java/com/campus/career/&lt;模块&gt;/</code></li><li>后端测试 <code>src/test/java/com/campus/career/&lt;模块&gt;/</code>，类名带 AC 编号</li><li>前端 <code>frontend/</code>（Vue 3 + TS + Element Plus），测试放 <code>frontend/tests/</code></li><li>不再向 <code>docs/skeletons/</code> 写新内容</li></ul>
+<h2>四、提交规范</h2>
+<ul><li>分支 <code>feature|fix|test|docs|spike|ci|chore|refactor/&lt;issue-N&gt;-&lt;短描述&gt;</code>（与 <code>.github/workflows/pr-structure-check.yml</code> 的正则一致）</li><li>commit <code>feat(&lt;模块&gt;): &lt;做了什么&gt; (AC-x) #&lt;Issue&gt;</code></li><li>PR 按 <code>.github/PULL_REQUEST_TEMPLATE.md</code> 填全</li><li>合并方式：一律 <code>Squash and merge</code>（2026-12-03 组内决议）；标题保留 <code>(#PR)</code> 便于追溯</li></ul>
+<h2>五、AI 幻觉黑名单（第 11 周登记，违反即评审打回）</h2>
+<p>详细案例与证伪过程见 <code>docs/acceptance/ai-hallucination-log.md</code>；以下七条按「出现即拦」执行。</p>
+<ol><li><strong>引用仓库里不存在的类 / 文件 / 测试名</strong>。例：<code>HollandProfileMapperSqlTest</code> 被当成 #154 的整改证据，仓库里没有这个类。引用前必须 <code>git ls-files | grep &lt;名称&gt;</code> 命中源码，只命中文档不算。</li><li><strong>把群昵称、微信名当 GitHub login</strong>。例：<code>s11ppo1t4</code> 是赵蔚的群昵称，<code>/users/s11ppo1t4</code> 404 被误判成「没有这个人、评审缺人」。评审人只认 <code>GET /pulls/{n}/reviews</code> 返回的 login；昵称对照不得写进终态表。</li><li><strong>拿上一版文本当 PR 终态</strong>。例：索引把已合并的 #146、#173 记成 open。合并状态只取 API 的 <code>merged</code> 与 <code>merge_commit_sha</code>，每轮同步时重取，不改上一版的行。</li><li><strong>同一事实在两处各写一份</strong>。例：索引记 #154 已合并、验收表写「#154 未合并」。PR 终态只认 <code>docs/review/index.md</code> 第 3 节，其他文档引用而不复制；确需同步的，同一次 PR 内改完。</li><li><strong>给无登录态项目补 401 / JWT</strong>。MVP1 身份只认 <code>X-Student-Id</code>，缺省回落 <code>demo-student</code>，任何端点不返回 401；写「Token 失效」「从 JWT 取 studentId」一律判为幻觉。</li><li><strong>表名 / 字段名 / 约束名，必须先 grep <code>db/schema.sql</code> 再写进文档</strong></li><li>案例：第 13 周 D1，把表名写成 <code>applications</code> / <code>interview_records</code> / <code>posts</code>，库里实际是单数 <code>application</code> / <code>interview</code> / <code>interview_note</code>。</li><li>规则：文档中出现任何表名、字段名、索引名，先在 <code>db/schema.sql</code> 检索一次。schema 里没有的，要么是 T13 已登记的变更项，要么就是幻觉，不允许第三种情况。</li><li><strong>约束变更必须写清「替换」还是「并存」</strong></li><li>案例：<code>interview_note</code> 若把新增 <code>uk_note_student_url</code> 与旧 <code>uk_note_source_url</code> 并存，更严的旧键会继续生效，导致「跨学生同链接」被拦成 409，新键形同虚设。</li><li>规则：涉及唯一键、索引、外键的调整，一律写明 <code>DROP</code> 还是 <code>KEEP</code>，并说明并存后哪个约束实际生效。</li><li><strong>写「（无业务码）」等于没写</strong></li><li>案例：MVP2 spec 第五节初稿有 7 行写「400（无业务码）」「404（无业务码）」，无法实施也无法验收。</li><li>规则：任何失败响应必须落到具体错误码；通用场景新增通用码（如 <code>INVALID_ARGUMENT</code> / <code>RESOURCE_NOT_FOUND</code>），不允许留空白。</li><li><strong>用状态码代替字段值</strong>。例：验收表 M2-AC-2 以「<code>GET /holland/profile</code> → 200」当作「画像四项输出齐全」，现场响应实为 <code>cities=[]</code>、<code>industries=[]</code>。写 AC 证据必须贴响应体关键字段，空数组照实写；<code>200</code> 只证明端点通，不证明字段有值。</li><li><strong>用整体结论盖住单项缺口</strong>。例：索引写「S4 证据链闭环、无硬整改」，而严格口径 17 篇只有 1 篇通过。自查结论必须给逐项通过数并标明严格/宽松口径，不得用「闭环」「无硬整改」代替。</li></ol>
+  <footer>本页由 <code>scripts/build-docs-site.mjs</code> 从仓库 Markdown 渲染生成，请勿手改 HTML；改文档后重跑脚本即可同步。</footer>
+</main></div>
+<script>
+const q=document.getElementById('q'),nav=document.getElementById('nav');
+q&&q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();
+ nav.querySelectorAll('.grp').forEach(g=>{let n=0;g.querySelectorAll('.ln').forEach(a=>{const hit=!v||a.dataset.k.includes(v);a.style.display=hit?'':'none';if(hit)n++});g.style.display=n?'':'none'})});
+</script></body></html>

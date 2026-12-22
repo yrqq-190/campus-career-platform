@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spec 坏点 · Campus Career Platform 文档站</title><style>
+:root{--bg:#0a0f1c;--panel:#0f1728;--fg:#e6ebf5;--mut:#8ea0bf;--line:#1b2540;--acc:#5b8cff;--ok:#3fbf87;--warn:#f0b34a}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.78 -apple-system,"Segoe UI",system-ui,sans-serif}
+.wrap{display:flex;min-height:100vh}
+aside{width:268px;flex:0 0 268px;border-right:1px solid var(--line);background:var(--panel);padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-weight:700;font-size:15px;margin:2px 6px 14px;letter-spacing:.2px}
+.brand small{display:block;color:var(--mut);font-weight:400;font-size:12px;margin-top:4px}
+.search{width:100%;margin:0 0 14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b1324;color:var(--fg);font-size:13px;outline:none}
+.search:focus{border-color:var(--acc)}
+.grp{margin-bottom:16px}.gt{color:var(--mut);font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;margin:0 6px 6px}
+.ln{display:block;padding:6px 10px;border-radius:7px;color:#c6d2ea;text-decoration:none;font-size:13.5px}
+.ln:hover{background:#131d33;color:#fff}.ln.on{background:#17233d;color:#fff;box-shadow:inset 2px 0 0 var(--acc)}
+main{flex:1;min-width:0;padding:34px 40px 90px;max-width:1020px}
+.crumb{color:var(--mut);font-size:12.5px;margin-bottom:6px}
+.src{margin:0 0 26px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#0d1526;color:var(--mut);font-size:12.5px;word-break:break-all}
+h1{font-size:27px;margin:6px 0 14px;letter-spacing:.2px}
+h2{font-size:20px;margin:36px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:16.5px;margin:26px 0 8px;color:#dbe6fb}
+p{margin:10px 0}hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.tw{overflow:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#131d33;position:sticky;top:0}
+code{background:#131d33;padding:2px 5px;border-radius:4px;font-size:12.5px}
+pre{background:#0c1424;border:1px solid var(--line);border-radius:9px;padding:14px;overflow:auto}pre code{background:none;padding:0}
+blockquote{margin:14px 0;padding:10px 14px;border-left:3px solid var(--acc);background:#101a2f;color:#b9c7e0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:18px 0}
+.card{display:block;padding:16px;border:1px solid var(--line);border-radius:12px;background:#0f1728;text-decoration:none;color:inherit;transition:.15s}
+.card:hover{border-color:var(--acc);transform:translateY(-2px)}
+.card b{display:block;font-size:14.5px;margin-bottom:6px}.card span{color:var(--mut);font-size:12.5px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.kbox{border:1px solid var(--line);border-radius:12px;padding:14px;background:#0f1728}
+.kbox i{display:block;color:var(--mut);font-size:12px;font-style:normal;margin-bottom:6px}
+.kbox b{font-size:22px;letter-spacing:.4px}.kbox b.ok{color:var(--ok)}.kbox b.warn{color:var(--warn)}
+footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
+@media(max-width:860px){aside{display:none}main{padding:24px 18px 70px}}
+</style></head>
+<body><div class="wrap">
+<aside>
+  <div class="brand">Campus Career Platform<small>MVP1 验收 · MVP2 增量拆解</small></div>
+  <input class="search" id="q" placeholder="搜索文档标题…" autocomplete="off">
+  <nav id="nav"><div class="grp"><div class="gt">总览</div><a class="ln" href="index.html" data-k="首页 ">首页</a></div><div class="grp"><div class="gt">MVP2 · 增量拆解</div><a class="ln" href="mvp2-scope.html" data-k="范围与 ac spec/mvp2-scope.md">范围与 AC</a><a class="ln" href="mvp2-plan.html" data-k="任务拆解 plans/mvp2-plan.md">任务拆解</a><a class="ln" href="mvp2-migration.html" data-k="迁移与回滚 docs/architecture/mvp2-migration-plan.md">迁移与回滚</a><a class="ln" href="mvp2-boundaries.html" data-k="复杂任务边界 docs/review/mvp2-task-boundaries.md">复杂任务边界</a></div><div class="grp"><div class="gt">MVP1 · 验收资产</div><a class="ln" href="mvp1-acceptance.html" data-k="验收记录 docs/acceptance/mvp1-acceptance.md">验收记录</a><a class="ln" href="mvp1-patch-list.html" data-k="补丁清单 docs/acceptance/mvp1-patch-list.md">补丁清单</a><a class="ln on" href="mvp1-badpoints.html" data-k="spec 坏点 docs/acceptance/spec-badpoints.md">Spec 坏点</a><a class="ln" href="mvp1-hallucination.html" data-k="ai 幻觉日志 docs/acceptance/ai-hallucination-log.md">AI 幻觉日志</a><a class="ln" href="mvp1-demo-script.html" data-k="演示脚本 docs/demo/mvp1-demo-script.md">演示脚本</a><a class="ln" href="mvp1-rollback.html" data-k="演示基线回滚 docs/demo/mvp1-rollback.md">演示基线回滚</a><a class="ln" href="mvp1-s4.html" data-k="pr 闭环自查 docs/review/s4-selfcheck.md">PR 闭环自查</a></div><div class="grp"><div class="gt">规范与协作</div><a class="ln" href="mvp1-scope.html" data-k="mvp1 全局 ac 表 spec/mvp1-scope.md">MVP1 全局 AC 表</a><a class="ln" href="claude.html" data-k="协作规则与幻觉黑名单 claude.md">协作规则与幻觉黑名单</a></div></nav>
+</aside>
+<main>
+  <div class="crumb">MVP1 · 验收资产</div>
+  <div class="src">源文件：<code>docs/acceptance/spec-badpoints.md</code> · 生成时间：2026-12-22 15:50:49 UTC</div>
+  <h1>第 11 周 · spec 坏点复盘（被验收方初稿）</h1>
+<blockquote>本文件由被验收方（第三组）提供初稿，验收方核实后在原条目上补充/确认。字段按《11 MVP1 强评审》P10 / P17：原表述、问题类型、影响 AC、建议修改、是否已回写。  坏点定义：需求文档本身的问题（歧义 / 缺失 / 矛盾），不是代码 bug。已在开发或验收阶段暴露。</blockquote>
+<h2>1. 8 个模块各自从 AC-1 编号，没有全局唯一标识</h2>
+<ul><li><strong>原表述</strong>：<code>spec/mvp1-scope.md</code> 第 4 行「模块细节（用户故事、AC、边界与异常、功能需求）写在各自的 module 文件中，不在本文件重复。」8 个模块因此各从 <code>AC-1</code> 起编，全库共 54 条 AC 中有 8 组重号。</li><li><strong>问题类型</strong>：缺失</li><li><strong>影响 AC</strong>：全部（验收表第 4 节、评审记录、演示脚本三处都要引用 AC 编号）</li><li><strong>建议修改</strong>：在 <code>spec/mvp1-scope.md</code> 补一张 MVP1 级 AC 总表，统一为 <code>M1-AC-1</code> 这类全局编号，各 module 文件保持原编号并在总表建立映射。已回写：<code>spec/mvp1-scope.md</code> 的 <code>## 总表</code> 共 54 条（M1 9、M2 8、M3 5、M4 5、M5 6、M6 9、M7 5、M8 7）。</li><li><strong>是否已回写</strong>：是。PR #182（<code>9af4458f</code>，12-03 09:52 合入）已写入 <code>spec/mvp1-scope.md</code> 的 <code>## 总表</code>，共 54 条；其中 M2-AC-3 的端点列误写为 <code>sessions</code>（应为 <code>profile/regenerate</code>），已于 <code>7652c473</code>（#191）订正。</li></ul>
+<p>事实依据：引用「AC-3」时，M3、M5、M8 各有一条，脱离模块名无法唯一定位；<code>docs/acceptance/w10-acceptance.md</code> 已出现过「M2 AC-3」与「AC-3」混用。</p>
+<h2>2. architecture 的 401 口径自相矛盾</h2>
+<ul><li><strong>原表述</strong>：<code>docs/architecture.md</code> 第 66 行「不使用 <code>Authorization</code> 与 JWT —— MVP1 无登录态……请求头缺省或空白时回落到占位学号 <code>demo-student</code>……因此本节各失败表的 <code>401</code> 在 MVP1 不触发」；但同一文档第 214、261、408 行三处写「<strong>失败响应</strong>：仅 401 鉴权失败」，第 347、494、523 行三张失败表仍列「401 | —（无业务码）| 未登录或 Token 失效」，第 349 行更写「请求头未带学号（空值）按 <code>401</code> 处理」。</li><li><strong>问题类型</strong>：矛盾</li><li><strong>影响 AC</strong>：M1–M8 的失败响应描述；其中第 349 行与 <code>StudentIdentity.resolve()</code> 的实际行为（缺省回落 <code>demo-student</code>）相反</li><li><strong>建议修改</strong>：统一按第 66 行的通用约定——各失败表 401 行改为「MVP1 不返回此码（无登录态，缺省回落到 <code>demo-student</code>）；MVP2 接入账号体系后由鉴权层返回」，删掉第 349 行「按 401 处理」。</li><li><strong>是否已回写</strong>：是。PR #181（<code>266b263</code>，12-03 11:27 合入）已按第 66 行的通用约定改口：第 4 章三处「失败响应：仅 401 鉴权失败」与各失败表的 401 行统一为「MVP1 不返回此码（无登录态，缺省回落到 <code>demo-student</code>）；MVP2 接入账号体系后由鉴权层返回」，第 349 行「按 401 处理」与「Header 带 JWT」一并删除。</li></ul>
+<p>事实依据：改动前全文档 grep <code>401</code> 共 7 处与第 66 行冲突（214、261、347、349、408、494、523）。同期的 <code>docs/dependency.md</code> 第 126 行 R6 已由「所有学生数据端点从 JWT 取 studentId」改为「从 <code>X-Student-Id</code> 取」，第 66 行说明的第三处残留一并清除。主干现在 grep <code>401</code> 只剩第 66 行的通用约定与文末变更记录，无冲突残留。</p>
+<h2>3. 意向城市与期望行业只有读取口径，没有写入路径</h2>
+<ul><li><strong>原表述</strong>：<code>spec/module-02-holland-profile.md</code> 第 94 行「再结合……学生自行填写的意向城市与期望行业」；AC-2 的 Given 写「意向城市填了"杭州、苏州"，期望行业填了"互联网"」。</li><li><strong>问题类型</strong>：缺失</li><li><strong>影响 AC</strong>：M2 AC-2</li><li><strong>建议修改</strong>：见 Issue #136（已拍板方向：新增独立端点 <code>PUT /api/v1/holland/profile/intent</code>，不并入 4.2.3 的问卷提交请求体——提交后作答只读，改意向会撞 <code>QUIZ_DUPLICATE_SUBMIT</code>；两项允许空数组，上限建议各 ≤ 5 条，由 spec 定）。spec 侧需补一段写入约定。</li><li><strong>是否已回写</strong>：否。已立 Issue #136，排在下一轮。</li></ul>
+<p>事实依据：<code>docs/architecture.md</code> 4.2 的五个端点（取题 / 保存作答 / 提交 / 读画像 / 重新生成）里没有写入端；<code>InMemoryStudentIntentRepository</code> 类注释自述「T1 合并前的占位」；<code>StudentIntent.empty()</code> 兜底。当前真实链路上 <code>cities</code> / <code>industries</code> 恒为空数组，AC-2 只能靠测试注入数据验证，无法端到端演示。</p>
+<h2>4. 期望行业的存储形态三处口径不一</h2>
+<ul><li><strong>原表述</strong>：<code>spec/module-02-holland-profile.md</code> 第 99 行「期望行业……以数组返回，与意向城市同构，只填一项时为单元素数组」；<code>db/schema.sql</code> 第 88 行 <code>expected_industry VARCHAR(128) NULL</code>；<code>docs/architecture.md</code> 全文未出现该字段。</li><li><strong>问题类型</strong>：矛盾</li><li><strong>影响 AC</strong>：M2 AC-2</li><li><strong>建议修改</strong>：见 Issue #175（<code>expected_industry</code> 由 <code>VARCHAR(128)</code> 改为 <code>JSON</code>，与同表 <code>recommend_dirs</code> / <code>intent_cities</code> / <code>skill_gaps</code> 一致；同步改 #154 的 mapper 与测试）；<code>docs/architecture.md</code> 4.2.4 的画像响应体补上该字段。</li><li><strong>是否已回写</strong>：否。已立 Issue #175。</li></ul>
+<p>事实依据：同一张 <code>holland_profile</code> 表第 86–89 行四个画像字段，三个是 <code>JSON</code>，只有它是 <code>VARCHAR(128)</code>——而它正是被要求「与意向城市同构」的那一个。多行业塞进 128 字符会静默截断。</p>
+<h2>5. 评分规则只写了「计算得分」，没有可验的算法口径</h2>
+<ul><li><strong>原表述</strong>：<code>spec/module-05-mock-interview.md</code> 第 78 行 FR-5「对用户的文字回答进行关键词匹配，计算得分并给出简单反馈。评分包含四个维度：专业知识、逻辑表达、项目经验、岗位匹配度」。AC-2 要求「展示该题得分」，AC-3 要求「展示包含总分和评价的完整报告」，全篇没有定义满分、权重、维度合成方式与零命中处理。</li><li><strong>问题类型</strong>：缺失</li><li><strong>影响 AC</strong>：M5 AC-2、AC-3</li><li><strong>建议修改</strong>：二选一——(a) 在 FR-5 补计分规则（满分、单维权重、多题合成总分的方式）；(b) 明确「MVP1 不约束分数算法」，并把 AC-2 改成「展示该题得分，且得分随关键词命中数单调不减」，AC-3 改成「报告含总分与评价」，给出可验的弱口径。</li><li><strong>是否已回写</strong>：否，未立 Issue。</li></ul>
+<p>事实依据：现实现为单维得分 <code>round(100 × (0.7 × min(命中数/3, 1) + 0.3 × min(字数/50, 1)))</code>，零命中记 0 分。这套参数（3 个命中封顶、50 字封顶、0.7/0.3）全部是实现侧自行确定，spec 里没有任何出处，验收方无法判断分数对不对，只能判断「有没有分」。</p>
+<h2>6. 极短回答与关键词零命中同时成立时没有优先级</h2>
+<ul><li><strong>原表述</strong>：<code>spec/module-05-mock-interview.md</code> AC-5「回答极短 → 提示"回答过于简短"，并给出低分」；同一节没有定义「极短」与「关键词零命中」同时成立时按哪一条处理。</li><li><strong>问题类型</strong>：缺失</li><li><strong>影响 AC</strong>：M5 AC-5</li><li><strong>建议修改</strong>：零命中优先——该维度记 0 分、提示「该维度能力有待提升」，不再给「回答过于简短」提示。</li><li><strong>是否已回写</strong>：是。<code>spec/module-05-mock-interview.md</code> 第 98 行已补「极短且零命中」一行，PR #159（<code>17a91744</code>），11-29 合并。</li></ul>
+<p>---</p>
+<h2>汇总</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>模块</th><th>问题类型</th><th>影响 AC</th><th>已回写</th><th>关联 Issue</th></tr></thead><tbody><tr><td>1</td><td>全局</td><td>缺失</td><td>全部</td><td>是（#182）</td><td>—</td></tr><tr><td>2</td><td>全局</td><td>矛盾</td><td>M1–M8 失败表</td><td>是（#181）</td><td>—</td></tr><tr><td>3</td><td>M2</td><td>缺失</td><td>AC-2</td><td>否</td><td>#136</td></tr><tr><td>4</td><td>M2</td><td>矛盾</td><td>AC-2</td><td>否</td><td>#175</td></tr><tr><td>5</td><td>M5</td><td>缺失</td><td>AC-2、AC-3</td><td>否</td><td>—</td></tr><tr><td>6</td><td>M5</td><td>缺失</td><td>AC-5</td><td>是（#159）</td><td>—</td></tr></tbody></table></div>
+  <footer>本页由 <code>scripts/build-docs-site.mjs</code> 从仓库 Markdown 渲染生成，请勿手改 HTML；改文档后重跑脚本即可同步。</footer>
+</main></div>
+<script>
+const q=document.getElementById('q'),nav=document.getElementById('nav');
+q&&q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();
+ nav.querySelectorAll('.grp').forEach(g=>{let n=0;g.querySelectorAll('.ln').forEach(a=>{const hit=!v||a.dataset.k.includes(v);a.style.display=hit?'':'none';if(hit)n++});g.style.display=n?'':'none'})});
+</script></body></html>
