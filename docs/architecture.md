@@ -935,6 +935,7 @@ DOCX 与普通 zip 包的开头字节相同，只看开头分不出来。因此 
 
 - 改期时旧 5 条提醒全部置为失效（`oldRemindersInvalidated = true`），按新时间重新计算并生成未过期节点（AC-9 / 边界表「改期或取消后旧提醒失效与重建」）。
 - 取消时 `status = CANCELLED`，旧提醒全部失效，后续 `@Scheduled` 扫描直接跳过（AC-5）。
+- **落库动作**：改期/取消按 `(interview_id, node_type)` UPDATE 覆盖同一行，已过期节点置 `CANCELLED`，不删除不重插（陈雪 2026-12-18 D-4 裁定；迁移口径见 `docs/architecture/T13-数据库增量变更清单-赵蔚.md` §三 D-4 与 `docs/architecture/mvp2-migration-plan.md` §1.8）。
 
 **失败响应**
 
