@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>复杂任务边界 · Campus Career Platform 文档站</title><style>
+:root{--bg:#0a0f1c;--panel:#0f1728;--fg:#e6ebf5;--mut:#8ea0bf;--line:#1b2540;--acc:#5b8cff;--ok:#3fbf87;--warn:#f0b34a}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.78 -apple-system,"Segoe UI",system-ui,sans-serif}
+.wrap{display:flex;min-height:100vh}
+aside{width:268px;flex:0 0 268px;border-right:1px solid var(--line);background:var(--panel);padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-weight:700;font-size:15px;margin:2px 6px 14px;letter-spacing:.2px}
+.brand small{display:block;color:var(--mut);font-weight:400;font-size:12px;margin-top:4px}
+.search{width:100%;margin:0 0 14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b1324;color:var(--fg);font-size:13px;outline:none}
+.search:focus{border-color:var(--acc)}
+.grp{margin-bottom:16px}.gt{color:var(--mut);font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;margin:0 6px 6px}
+.ln{display:block;padding:6px 10px;border-radius:7px;color:#c6d2ea;text-decoration:none;font-size:13.5px}
+.ln:hover{background:#131d33;color:#fff}.ln.on{background:#17233d;color:#fff;box-shadow:inset 2px 0 0 var(--acc)}
+main{flex:1;min-width:0;padding:34px 40px 90px;max-width:1020px}
+.crumb{color:var(--mut);font-size:12.5px;margin-bottom:6px}
+.src{margin:0 0 26px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#0d1526;color:var(--mut);font-size:12.5px;word-break:break-all}
+h1{font-size:27px;margin:6px 0 14px;letter-spacing:.2px}
+h2{font-size:20px;margin:36px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:16.5px;margin:26px 0 8px;color:#dbe6fb}
+p{margin:10px 0}hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.tw{overflow:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#131d33;position:sticky;top:0}
+code{background:#131d33;padding:2px 5px;border-radius:4px;font-size:12.5px}
+pre{background:#0c1424;border:1px solid var(--line);border-radius:9px;padding:14px;overflow:auto}pre code{background:none;padding:0}
+blockquote{margin:14px 0;padding:10px 14px;border-left:3px solid var(--acc);background:#101a2f;color:#b9c7e0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:18px 0}
+.card{display:block;padding:16px;border:1px solid var(--line);border-radius:12px;background:#0f1728;text-decoration:none;color:inherit;transition:.15s}
+.card:hover{border-color:var(--acc);transform:translateY(-2px)}
+.card b{display:block;font-size:14.5px;margin-bottom:6px}.card span{color:var(--mut);font-size:12.5px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.kbox{border:1px solid var(--line);border-radius:12px;padding:14px;background:#0f1728}
+.kbox i{display:block;color:var(--mut);font-size:12px;font-style:normal;margin-bottom:6px}
+.kbox b{font-size:22px;letter-spacing:.4px}.kbox b.ok{color:var(--ok)}.kbox b.warn{color:var(--warn)}
+footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
+@media(max-width:860px){aside{display:none}main{padding:24px 18px 70px}}
+</style></head>
+<body><div class="wrap">
+<aside>
+  <div class="brand">Campus Career Platform<small>MVP1 验收 · MVP2 增量拆解</small></div>
+  <input class="search" id="q" placeholder="搜索文档标题…" autocomplete="off">
+  <nav id="nav"><div class="grp"><div class="gt">总览</div><a class="ln" href="index.html" data-k="首页 ">首页</a></div><div class="grp"><div class="gt">MVP2 · 增量拆解</div><a class="ln" href="mvp2-scope.html" data-k="范围与 ac spec/mvp2-scope.md">范围与 AC</a><a class="ln" href="mvp2-plan.html" data-k="任务拆解 plans/mvp2-plan.md">任务拆解</a><a class="ln" href="mvp2-migration.html" data-k="迁移与回滚 docs/architecture/mvp2-migration-plan.md">迁移与回滚</a><a class="ln on" href="mvp2-boundaries.html" data-k="复杂任务边界 docs/review/mvp2-task-boundaries.md">复杂任务边界</a></div><div class="grp"><div class="gt">MVP1 · 验收资产</div><a class="ln" href="mvp1-acceptance.html" data-k="验收记录 docs/acceptance/mvp1-acceptance.md">验收记录</a><a class="ln" href="mvp1-patch-list.html" data-k="补丁清单 docs/acceptance/mvp1-patch-list.md">补丁清单</a><a class="ln" href="mvp1-badpoints.html" data-k="spec 坏点 docs/acceptance/spec-badpoints.md">Spec 坏点</a><a class="ln" href="mvp1-hallucination.html" data-k="ai 幻觉日志 docs/acceptance/ai-hallucination-log.md">AI 幻觉日志</a><a class="ln" href="mvp1-demo-script.html" data-k="演示脚本 docs/demo/mvp1-demo-script.md">演示脚本</a><a class="ln" href="mvp1-rollback.html" data-k="演示基线回滚 docs/demo/mvp1-rollback.md">演示基线回滚</a><a class="ln" href="mvp1-s4.html" data-k="pr 闭环自查 docs/review/s4-selfcheck.md">PR 闭环自查</a></div><div class="grp"><div class="gt">规范与协作</div><a class="ln" href="mvp1-scope.html" data-k="mvp1 全局 ac 表 spec/mvp1-scope.md">MVP1 全局 AC 表</a><a class="ln" href="claude.html" data-k="协作规则与幻觉黑名单 claude.md">协作规则与幻觉黑名单</a></div></nav>
+</aside>
+<main>
+  <div class="crumb">MVP2 · 增量拆解</div>
+  <div class="src">源文件：<code>docs/review/mvp2-task-boundaries.md</code> · 生成时间：2026-12-22 15:50:49 UTC</div>
+  <h1>MVP2 复杂任务边界（人工 / Agent）</h1>
+<blockquote>第 13 周 D4 交付物 · 主笔 颜睿卿 · 复核 陈雪 · 2026-12-20 依据：<code>spec/mvp2-scope.md</code>（16 条 AC / 8 个错误码）· <code>docs/architecture/mvp2-migration-plan.md</code>（§1–§5） 目的：把「哪些决定必须由人做、哪些实现可以交给 Agent」写死，避免 Agent 越权改动契约与数据。</blockquote>
+<h2>一、判定原则</h2>
+<p>一条任务只要同时满足下面任一条，就必须由人工先产出<strong>可执行的计划</strong>（脚本名、顺序、回滚方式），Agent 只能在计划内实现：</p>
+<ol><li>会改动库结构或存量数据</li><li>涉及并发、幂等、定时执行</li><li>涉及权限与资源归属判定</li><li>对外展示的口径可能与真实数据混淆</li></ol>
+<h2>二、四类边界</h2>
+<h3>边界 1：数据库增量迁移（T13）</h3>
+<div class="tw"><table><thead><tr><th>角色</th><th>做什么</th></tr></thead><tbody><tr><td>人工（赵蔚）</td><td>决定变更范围与阶段划分（P0–P5）；定 <code>expected_industry</code> 由 <code>VARCHAR(128)</code> 改 JSON 的转换规则；定 P5 不可逆点；写回滚脚本清单与逆向执行顺序；核实存量行数</td></tr><tr><td>Agent</td><td>按已定阶段生成 DDL 语句、生成回滚脚本正文、补校验 SQL；不得新增未列入清单的表/列/索引</td></tr><tr><td>明确禁止</td><td>不得在未提供 <code>SELECT COUNT(*)</code> 存量证据前执行「收紧 NOT NULL」；不得改动 <code>db/seed.sql</code>；不得跳过回滚脚本</td></tr><tr><td>验收方式</td><td>8 个 <code>rollback/*.sql</code> 与逆向顺序表一一对应；P5 有专用脚本；回滚后校验 SQL 可执行</td></tr></tbody></table></div>
+<h3>边界 2：幂等与定时执行（T18a / T18b）</h3>
+<div class="tw"><table><thead><tr><th>角色</th><th>做什么</th></tr></thead><tbody><tr><td>人工（熊尚华）</td><td>定幂等键 <code>(interview_id, node_type)</code>；定重试次数上限 3 次；定失败后的终态与错误码 <code>REMINDER_SEND_FAILED</code>(500)；定改期/取消时旧提醒置 <code>CANCELLED</code></td></tr><tr><td>Agent</td><td>实现 <code>@Scheduled</code> 扫描逻辑、重试计数、跳过已 <code>SENT</code>/<code>CANCELLED</code> 的条件判断；补单测</td></tr><tr><td>明确禁止</td><td>不得引入第二种幂等键（如加 <code>date</code> 维度）；不得在扫描中删除提醒行；不得把重试做成无限重试</td></tr><tr><td>验收方式</td><td>重复扫描两次只发一条；改期后旧提醒为 <code>CANCELLED</code> 且不再发送</td></tr></tbody></table></div>
+<h3>边界 3：状态流转与并发（T15 / T16）</h3>
+<div class="tw"><table><thead><tr><th>角色</th><th>做什么</th></tr></thead><tbody><tr><td>人工（卢果 / 熊尚华）</td><td>定四态编码 <code>APPLIED / VIEWED / INTERVIEWING / CLOSED</code> 与合法迁移表；定非法流转返 409 <code>INVALID_STATUS_TRANSITION</code>；定终态不可回写</td></tr><tr><td>Agent</td><td>实现 <code>canTransitionTo</code> 判定、乐观锁 <code>version</code> 自增、并发下唯一约束冲突转 409 <code>ALREADY_APPLIED</code></td></tr><tr><td>明确禁止</td><td>不得新增 spec 未定义的第五个状态（如 <code>OFFER</code> / <code>EXPIRED</code>）；不得用「自动过期」代替显式流转；不得把 409 与 400 混用</td></tr><tr><td>验收方式</td><td>并发两次创建只有 1 个 201；终态回写 409；未知状态值 400 <code>INVALID_ARGUMENT</code></td></tr></tbody></table></div>
+<h3>边界 4：前端展示口径（T20a / T20b）</h3>
+<div class="tw"><table><thead><tr><th>角色</th><th>做什么</th></tr></thead><tbody><tr><td>人工（颜睿卿）</td><td>定哪些页面接真实接口、哪些页面用 mock；定「演示数据」角标的出现条件；定证据等级（实测 / 契约桩）</td></tr><tr><td>Agent</td><td>按已定端点实现页面与请求层；错误三态文案；角标组件</td></tr><tr><td>明确禁止</td><td>不得把契约桩或 mock 数据写成「实测」；不得使用 repo 不存在的端点（如 <code>/api/v1/posts</code>、<code>/dashboard/summary</code>）；不得在文档里放设计稿冒充运行截图</td></tr><tr><td>验收方式</td><td>每页标注数据来源；mock 页有可见角标；PR 内证据分级（实测 / 契约桩 / 演示数据）</td></tr></tbody></table></div>
+<h2>三、协作流程（四类任务通用）</h2>
+<ol><li><strong>人工先写计划</strong>：范围、阶段、脚本名、回滚方式、验收命令</li><li><strong>Agent 在计划内实现</strong>：只写实现与测试，不改契约</li><li><strong>人工复核</strong>：逐条对照验收方式，重点看「禁止项」有没有被绕过</li><li><strong>证据入 PR</strong>：命令、输出、截图三者对应</li></ol>
+<h2>四、越界红灯</h2>
+<p>出现下列任一情形，视为 Agent 越界，PR 直接打回：</p>
+<div class="tw"><table><thead><tr><th>红灯</th><th>说明</th></tr></thead><tbody><tr><td>改了 <code>spec/</code> 或 <code>docs/architecture/</code> 却未在 PR 描述说明理由</td><td>契约变更必须显式声明</td></tr><tr><td>新增了表 / 列 / 索引但不在 T13 清单内</td><td>迁移范围失控</td></tr><tr><td>引入 spec 未定义的业务状态或错误码</td><td>口径污染</td></tr><tr><td>用 mock / 桩数据写成「实测」</td><td>证据造假</td></tr><tr><td>删除或修改 MVP1 已通过 28 条 AC 所依赖的行为</td><td>破坏已验收基线</td></tr></tbody></table></div>
+  <footer>本页由 <code>scripts/build-docs-site.mjs</code> 从仓库 Markdown 渲染生成，请勿手改 HTML；改文档后重跑脚本即可同步。</footer>
+</main></div>
+<script>
+const q=document.getElementById('q'),nav=document.getElementById('nav');
+q&&q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();
+ nav.querySelectorAll('.grp').forEach(g=>{let n=0;g.querySelectorAll('.ln').forEach(a=>{const hit=!v||a.dataset.k.includes(v);a.style.display=hit?'':'none';if(hit)n++});g.style.display=n?'':'none'})});
+</script></body></html>
