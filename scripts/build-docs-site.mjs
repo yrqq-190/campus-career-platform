@@ -2,9 +2,9 @@
 // 把仓库所有交付文档渲染成静态文档站（分组 + 侧边栏 + 搜索）。
 // 用法：node scripts/build-docs-site.mjs
 // 原则：HTML 不手写正文，正文只来自仓库 Markdown；每页顶部标源文件与生成时间。
+// 说明：源文件不存在的页面自动跳过（如第 14 周文档未产出时），补齐文档后重跑即出现。
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
-import { basename } from 'node:path';
 
 const GROUPS = [
   {
@@ -30,6 +30,15 @@ const GROUPS = [
       { file: 'mvp1-demo-script.html', title: '演示脚本', src: 'docs/demo/mvp1-demo-script.md' },
       { file: 'mvp1-rollback.html', title: '演示基线回滚', src: 'docs/demo/mvp1-rollback.md' },
       { file: 'mvp1-s4.html', title: 'PR 闭环自查', src: 'docs/review/s4-selfcheck.md' },
+    ],
+  },
+  {
+    name: '第 14 周 · 冲刺资产',
+    pages: [
+      { file: 't13-execution.html', title: '迁移执行与门禁', src: 'docs/review/t11-migration-execution.md' },
+      { file: 'mvp2-regression.html', title: '回归证据', src: 'docs/review/mvp2-regression-evidence.md' },
+      { file: 'mvp2-context.html', title: '上下文规则', src: 'docs/review/mvp2-context-rules.md' },
+      { file: 'pr-crossmodule.html', title: '跨模块检查', src: 'docs/review/pr-mvp2-crossmodule.md' },
     ],
   },
   {
@@ -87,7 +96,7 @@ function render(md) {
 const stamp = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 const allPages = GROUPS.flatMap(g => g.pages.map(p => ({ ...p, group: g.name })));
 
-const sidebar = (cur, q) => GROUPS.map(g => `<div class="grp"><div class="gt">${esc(g.name)}</div>`
+const sidebar = (cur) => GROUPS.map(g => `<div class="grp"><div class="gt">${esc(g.name)}</div>`
   + g.pages.map(p => `<a class="ln${p.file === cur ? ' on' : ''}" href="${p.file}" data-k="${esc((p.title + ' ' + (p.src || '')).toLowerCase())}">${esc(p.title)}</a>`).join('')
   + '</div>').join('');
 
@@ -129,12 +138,12 @@ footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);color:v
 @media(max-width:860px){aside{display:none}main{padding:24px 18px 70px}}
 `;
 
-const shell = (title, cur, src, body, extraHead = '') => `<!doctype html>
+const shell = (title, cur, src, body) => `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} · Campus Career Platform 文档站</title><style>${CSS}</style>${extraHead}</head>
+<title>${esc(title)} · Campus Career Platform 文档站</title><style>${CSS}</style></head>
 <body><div class="wrap">
 <aside>
-  <div class="brand">Campus Career Platform<small>MVP1 验收 · MVP2 增量拆解</small></div>
+  <div class="brand">Campus Career Platform<small>MVP1 验收 · MVP2 冲刺 · 统一文档站</small></div>
   <input class="search" id="q" placeholder="搜索文档标题…" autocomplete="off">
   <nav id="nav">${sidebar(cur)}</nav>
 </aside>
@@ -152,6 +161,7 @@ q&&q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();
 
 function homePage() {
   const cards = (gname) => GROUPS.filter(g => g.name === gname)[0].pages
+    .filter(p => !p.src || existsSync(p.src))
     .map(p => `<a class="card" href="${p.file}"><b>${esc(p.title)}</b><span>${esc(p.src || '站点首页')}</span></a>`).join('');
   const body = `
 <h1>文档站总览</h1>
@@ -164,21 +174,25 @@ function homePage() {
   <div class="kbox"><i>新增错误码</i><b>8</b></div>
   <div class="kbox"><i>回滚脚本</i><b>8</b></div>
 </div>
+<h2>求职小网站</h2>
+<div class="cards"><a class="card" href="careers.html"><b>校园职途 · 岗位推荐</b><span>求职网站演示首页（演示数据）</span></a></div>
 <h2>MVP2 · 增量拆解</h2><div class="cards">${cards('MVP2 · 增量拆解')}</div>
 <h2>MVP1 · 验收资产</h2><div class="cards">${cards('MVP1 · 验收资产')}</div>
+<h2>第 14 周 · 冲刺资产</h2><div class="cards">${cards('第 14 周 · 冲刺资产')}</div>
 <h2>规范与协作</h2><div class="cards">${cards('规范与协作')}</div>
 <h2>说明</h2>
 <ul>
   <li>数据口径：MVP1 通过 28 / 整改 24 / 豁免 1（M2-AC-2 于 2026-12-10 由验收人复验改判通过）。</li>
   <li>MVP2 新增错误码 8 个，详见 <a href="mvp2-scope.html">范围与 AC</a>。</li>
   <li>回滚脚本 8 个，执行顺序见 <a href="mvp2-migration.html">迁移与回滚</a> §3.1。</li>
+  <li>第 14 周文档产出后重跑脚本即自动出现在「冲刺资产」分组。</li>
 </ul>`;
   return shell('首页', 'index.html', null, body);
 }
 
 mkdirSync('docs-site', { recursive: true });
 writeFileSync('docs-site/index.html', homePage(), 'utf8');
-let n = 1, skipped = [];
+let n = 1; const skipped = [];
 for (const p of allPages) {
   if (!p.src) continue;
   if (!existsSync(p.src)) { skipped.push(p.src); continue; }
@@ -187,4 +201,4 @@ for (const p of allPages) {
   n++;
 }
 console.log(`已生成 ${n} 页 → docs-site/`);
-if (skipped.length) console.log('跳过（文件不存在）：\n  ' + skipped.join('\n  '));
+if (skipped.length) console.log('跳过（文件尚未产出，产出后重跑即出现）：\n  ' + skipped.join('\n  '));
