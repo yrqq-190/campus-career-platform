@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 const GROUPS = [
   {
     name: '总览',
-    pages: [{ file: 'index.html', title: '首页', src: null }],
+    pages: [{ file: 'docs.html', title: '文档总览', src: null }],
   },
   {
     name: 'MVP2 · 增量拆解',
@@ -96,9 +96,13 @@ function render(md) {
 const stamp = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 const allPages = GROUPS.flatMap(g => g.pages.map(p => ({ ...p, group: g.name })));
 
-const sidebar = (cur) => GROUPS.map(g => `<div class="grp"><div class="gt">${esc(g.name)}</div>`
-  + g.pages.map(p => `<a class="ln${p.file === cur ? ' on' : ''}" href="${p.file}" data-k="${esc((p.title + ' ' + (p.src || '')).toLowerCase())}">${esc(p.title)}</a>`).join('')
-  + '</div>').join('');
+const sidebar = (cur) => GROUPS.map((g) => {
+  const pages = g.pages.filter((p) => !p.src || existsSync(p.src));
+  if (!pages.length) return '';
+  return `<div class="grp"><div class="gt">${esc(g.name)}</div>`
+    + pages.map(p => `<a class="ln${p.file === cur ? ' on' : ''}" href="${p.file}" data-k="${esc((p.title + ' ' + (p.src || '')).toLowerCase())}">${esc(p.title)}</a>`).join('')
+    + '</div>';
+}).join('');
 
 const CSS = `
 :root{--bg:#0a0f1c;--panel:#0f1728;--fg:#e6ebf5;--mut:#8ea0bf;--line:#1b2540;--acc:#5b8cff;--ok:#3fbf87;--warn:#f0b34a}
@@ -108,6 +112,9 @@ body{background:var(--bg);color:var(--fg);font:15px/1.78 -apple-system,"Segoe UI
 aside{width:268px;flex:0 0 268px;border-right:1px solid var(--line);background:var(--panel);padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
 .brand{font-weight:700;font-size:15px;margin:2px 6px 14px;letter-spacing:.2px}
 .brand small{display:block;color:var(--mut);font-weight:400;font-size:12px;margin-top:4px}
+.home{display:block;margin:0 6px 14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#131d33;color:#cfe0ff;text-decoration:none;font-size:12.5px}
+.home:hover{background:#1a2742;color:#fff}
+.home-m{display:none}
 .search{width:100%;margin:0 0 14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b1324;color:var(--fg);font-size:13px;outline:none}
 .search:focus{border-color:var(--acc)}
 .grp{margin-bottom:16px}.gt{color:var(--mut);font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;margin:0 6px 6px}
@@ -135,7 +142,7 @@ blockquote{margin:14px 0;padding:10px 14px;border-left:3px solid var(--acc);back
 .kbox i{display:block;color:var(--mut);font-size:12px;font-style:normal;margin-bottom:6px}
 .kbox b{font-size:22px;letter-spacing:.4px}.kbox b.ok{color:var(--ok)}.kbox b.warn{color:var(--warn)}
 footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
-@media(max-width:860px){aside{display:none}main{padding:24px 18px 70px}}
+@media(max-width:860px){aside{display:none}.home-m{display:inline-block;margin:0 0 14px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:#131d33;color:#cfe0ff;text-decoration:none;font-size:12.5px}main{padding:24px 18px 70px}}
 `;
 
 const shell = (title, cur, src, body) => `<!doctype html>
@@ -144,10 +151,12 @@ const shell = (title, cur, src, body) => `<!doctype html>
 <body><div class="wrap">
 <aside>
   <div class="brand">Campus Career Platform<small>MVP1 验收 · MVP2 冲刺 · 统一文档站</small></div>
+  <a class="home" href="index.html">← 返回求职首页</a>
   <input class="search" id="q" placeholder="搜索文档标题…" autocomplete="off">
   <nav id="nav">${sidebar(cur)}</nav>
 </aside>
 <main>
+  <a class="home-m" href="index.html">← 求职首页</a>
   <div class="crumb">${esc(allPages.find(p => p.file === cur)?.group || '')}</div>
   ${src ? `<div class="src">源文件：<code>${esc(src)}</code> · 生成时间：${esc(stamp)}</div>` : ''}
   ${body}
@@ -187,12 +196,44 @@ function homePage() {
   <li>回滚脚本 8 个，执行顺序见 <a href="mvp2-migration.html">迁移与回滚</a> §3.1。</li>
   <li>第 14 周文档产出后重跑脚本即自动出现在「冲刺资产」分组。</li>
 </ul>`;
-  return shell('首页', 'index.html', null, body);
+  return shell('文档总览', 'docs.html', null, body);
+}
+
+// 首页 = 求职小网站（frontend/public/careers.html），只做最小注入：文档入口 + 窄屏适配 + 页脚链接。
+const CAREERS_SRC = 'frontend/public/careers.html';
+function careersHome() {
+  if (!existsSync(CAREERS_SRC)) return null;
+  let html = readFileSync(CAREERS_SRC, 'utf8');
+  if (!html.includes('data-injected="site-nav"')) {
+    html = html.replace(
+      '</head>',
+      '<style data-injected="site-nav">@media(max-width:820px){header .nav>span{display:none}.logo,.btn-sm{white-space:nowrap}}</style>\n</head>',
+    );
+    html = html.replace(
+      '<div class="sp"></div>',
+      '<div class="sp"></div>\n    <a class="btn btn-g btn-sm" href="docs.html" style="text-decoration:none;white-space:nowrap">项目文档</a>',
+    );
+    html = html.replace(
+      '</footer>',
+      '<div style="max-width:1200px;margin:0 auto;padding:0 0 20px;font-size:12px;color:#7c8aa5">'
+      + '本站为课程演示站点，数据均为演示样例。<a href="docs.html" style="color:#2f5fd0">项目文档</a>'
+      + ' · 生成时间：' + esc(stamp) + ' · 源文件：frontend/public/careers.html</div></footer>',
+    );
+  }
+  return html;
 }
 
 mkdirSync('docs-site', { recursive: true });
-writeFileSync('docs-site/index.html', homePage(), 'utf8');
-let n = 1; const skipped = [];
+const careers = careersHome();
+if (careers) {
+  writeFileSync('docs-site/index.html', careers, 'utf8');
+  writeFileSync('docs-site/careers.html', careers, 'utf8');
+} else {
+  console.warn('未找到 ' + CAREERS_SRC + '，首页回落到文档总览');
+  writeFileSync('docs-site/index.html', homePage(), 'utf8');
+}
+writeFileSync('docs-site/docs.html', homePage(), 'utf8');
+let n = careers ? 2 : 1; const skipped = [];
 for (const p of allPages) {
   if (!p.src) continue;
   if (!existsSync(p.src)) { skipped.push(p.src); continue; }
@@ -200,5 +241,5 @@ for (const p of allPages) {
   writeFileSync('docs-site/' + p.file, shell(p.title, p.file, p.src, render(md)), 'utf8');
   n++;
 }
-console.log(`已生成 ${n} 页 → docs-site/`);
+console.log(`已生成 ${n} 页 → docs-site/（首页 = 求职网站 careers.html，文档总览 = docs.html）`);
 if (skipped.length) console.log('跳过（文件尚未产出，产出后重跑即出现）：\n  ' + skipped.join('\n  '));

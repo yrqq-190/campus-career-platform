@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>校园职途 · Campus Career</title>
+<style>
+:root{
+  --bg:#f6f8fb; --card:#fff; --fg:#0f172a; --mut:#64748b; --line:#e6ebf3;
+  --pri:#2563eb; --pri-d:#1d4ed8; --pri-l:#eff4ff;
+  --ok:#0f9d6e; --ok-l:#e8f7f1; --warn:#b4690e; --warn-l:#fdf3e3; --bad:#c0392b; --bad-l:#fdecea;
+  --r:14px; --sh:0 1px 2px rgba(16,24,40,.06),0 8px 24px -12px rgba(16,24,40,.18);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:14.5px/1.65 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* 顶栏 */
+header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:28px;height:62px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:.2px}
+.logo i{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--pri),#7c3aed);display:grid;place-items:center;color:#fff;font-size:14px;font-style:normal}
+.nav nav{display:flex;gap:22px;font-size:14px;color:var(--mut)}
+.nav nav a:hover{color:var(--pri)}
+.nav .sp{flex:1}
+.btn{border:0;cursor:pointer;font:inherit;border-radius:10px;padding:9px 16px;font-size:13.5px;transition:.15s}
+.btn-p{background:var(--pri);color:#fff}.btn-p:hover{background:var(--pri-d)}
+.btn-g{background:#fff;border:1px solid var(--line);color:var(--fg)}.btn-g:hover{border-color:#c9d5ea}
+.btn-sm{padding:6px 12px;font-size:12.5px;border-radius:9px}
+
+/* Hero + 搜索 */
+.hero{padding:40px 0 26px}
+.hero h1{margin:0 0 10px;font-size:31px;line-height:1.3;letter-spacing:.2px}
+.hero h1 em{font-style:normal;background:linear-gradient(120deg,var(--pri),#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0 0 22px;color:var(--mut);font-size:14.5px}
+.searchbar{display:flex;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:var(--sh)}
+.searchbar input{flex:1;border:0;outline:none;padding:10px 12px;font:inherit;background:transparent}
+.searchbar .sep{width:1px;background:var(--line);margin:6px 0}
+.searchbar select{border:0;outline:none;background:transparent;padding:10px 12px;font:inherit;color:var(--mut)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tag{font-size:12.5px;color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+.tag:hover,.tag.on{color:var(--pri);border-color:#c7d7f7;background:var(--pri-l)}
+
+/* 统计条 */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:8px 0 26px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.stat i{display:block;color:var(--mut);font-size:12.5px;font-style:normal;margin-bottom:2px}
+.stat b{font-size:21px;letter-spacing:.3px}
+.stat b.s{font-size:15px;font-weight:600}
+
+/* 主区两栏 */
+.main{display:grid;grid-template-columns:1fr 306px;gap:22px;align-items:start;padding-bottom:60px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+.sec-h h2{margin:0;font-size:16.5px}
+.sec-h span{color:var(--mut);font-size:12.5px}
+
+/* 岗位卡 */
+.job{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px;transition:.15s;cursor:pointer;position:relative}
+.job:hover{border-color:#c7d7f7;box-shadow:var(--sh);transform:translateY(-1px)}
+.job .top{display:flex;gap:12px;align-items:flex-start}
+.avatar{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-weight:700;color:#fff;font-size:14px;flex:0 0 42px}
+.a1{background:linear-gradient(135deg,#2563eb,#3b82f6)}.a2{background:linear-gradient(135deg,#7c3aed,#a855f7)}.a3{background:linear-gradient(135deg,#0f9d6e,#34d399)}
+.job h3{margin:0 0 3px;font-size:15.5px}
+.meta{color:var(--mut);font-size:12.5px;display:flex;gap:10px;flex-wrap:wrap}
+.salary{margin-left:auto;text-align:right;color:var(--pri);font-weight:700;font-size:15px;white-space:nowrap}
+.salary small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 0}
+.chip{font-size:12px;padding:4px 9px;border-radius:7px;background:#f1f5fb;color:#3d5470}
+.chip.ok{background:var(--ok-l);color:var(--ok)}
+.chip.warn{background:var(--warn-l);color:var(--warn)}
+.chip.bad{background:var(--bad-l);color:var(--bad)}
+.why{margin:12px 0 0;padding:10px 12px;background:#f8fafd;border:1px dashed #dbe4f2;border-radius:10px;color:#475569;font-size:12.5px}
+.why b{color:var(--fg)}
+.job .foot{display:flex;align-items:center;gap:8px;margin-top:12px}
+.job .foot .time{color:var(--mut);font-size:12px;margin-left:auto}
+.demo{position:absolute;top:12px;right:12px;font-size:11px;color:var(--warn);background:var(--warn-l);border:1px solid #f2ddbb;border-radius:6px;padding:2px 7px}
+
+/* 侧栏 */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.panel h4{margin:0 0 4px;font-size:14.5px}
+.panel .hint{color:var(--mut);font-size:12.5px;margin:0 0 12px}
+.radar{width:100%;height:auto;display:block}
+.bars{margin-top:6px}
+.bar{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:7px 0;color:var(--mut)}
+.bar u{flex:1;height:6px;border-radius:99px;background:#eef2f8;overflow:hidden;text-decoration:none}
+.bar u s{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pri),#7c3aed);text-decoration:none}
+.bar b{color:var(--fg);width:26px;text-align:right;font-weight:600}
+.kv{display:flex;justify-content:space-between;font-size:12.5px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:0}.kv span{color:var(--mut)}
+
+/* 投递进度 */
+.flow{display:flex;align-items:center;gap:0;margin-top:10px}
+.st{flex:1;text-align:center;font-size:11.5px;color:var(--mut);position:relative}
+.st i{display:block;width:10px;height:10px;border-radius:50%;background:#dbe4f2;margin:0 auto 6px}
+.st.done i{background:var(--ok)}.st.now i{background:var(--pri);box-shadow:0 0 0 4px var(--pri-l)}
+.st.done,.st.now{color:var(--fg)}
+.flow .ln{flex:0 0 18px;height:2px;background:#dbe4f2;margin-bottom:16px}
+.flow .ln.on{background:var(--ok)}
+
+/* 详情抽屉 */
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.42);opacity:0;pointer-events:none;transition:.2s;z-index:80}
+.mask.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(520px,94vw);background:#fff;z-index:90;transform:translateX(100%);transition:.26s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dh{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:12px}
+.dh h3{margin:0 0 4px;font-size:17px}
+.db{padding:18px 20px;overflow:auto;flex:1}
+.db h5{margin:18px 0 8px;font-size:13px;color:var(--mut);letter-spacing:.4px;text-transform:uppercase}
+.db p{margin:0 0 10px;color:#334155;font-size:13.5px}
+.db ul{margin:0 0 12px;padding-left:18px;color:#334155;font-size:13.5px}
+.db li{margin:5px 0}
+.df{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px}
+.close{background:none;border:0;font-size:20px;color:var(--mut);cursor:pointer;margin-left:auto;line-height:1}
+
+.toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,14px);background:#0f172a;color:#fff;padding:11px 18px;border-radius:11px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:120}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:12.5px;padding:22px 0 40px;text-align:center}
+
+@media(max-width:980px){.main{grid-template-columns:1fr}.side{display:none}.stats{grid-template-columns:repeat(2,1fr)}.nav nav{display:none}}
+</style>
+<style data-injected="site-nav">@media(max-width:820px){header .nav>span{display:none}.logo,.btn-sm{white-space:nowrap}}</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="logo"><i>职</i>校园职途</div>
+    <nav>
+      <a class="on" href="#">找工作</a>
+      <a href="#">我的投递</a>
+      <a href="#">霍兰德画像</a>
+      <a href="#">面经分享</a>
+    </nav>
+    <div class="sp"></div>
+    <a class="btn btn-g btn-sm" href="docs.html" style="text-decoration:none;white-space:nowrap">项目文档</a>
+    <span style="font-size:12.5px;color:var(--mut)">当前身份：<b style="color:var(--fg)">demo-student</b></span>
+    <button class="btn btn-g btn-sm">切换</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- Hero -->
+  <section class="hero">
+    <h1>为你推荐的岗位，<em>只讲命中理由</em></h1>
+    <p>基于你的简历技能与霍兰德画像实时排序；每条推荐都说明「为什么是它」，不玩黑箱。</p>
+
+    <div class="searchbar">
+      <input placeholder="搜索岗位、公司或技能，如 Java、Spring Boot">
+      <div class="sep"></div>
+      <select><option>杭州</option><option>苏州</option><option>上海</option></select>
+      <div class="sep"></div>
+      <select><option>不限经验</option><option>应届</option><option>1-3 年</option></select>
+      <button class="btn btn-p">搜索</button>
+    </div>
+
+    <div class="tags">
+      <span class="tag on">全部</span>
+      <span class="tag">后端开发</span>
+      <span class="tag">前端开发</span>
+      <span class="tag">测试</span>
+      <span class="tag">仅看命中技能 ≥ 2</span>
+    </div>
+  </section>
+
+  <!-- 统计 -->
+  <div class="stats">
+    <div class="stat"><i>简历技能</i><b>Java · Spring Boot</b></div>
+    <div class="stat"><i>匹配方向</i><b class="s">企业型 E / 研究型 I</b></div>
+    <div class="stat"><i>推荐岗位</i><b>3</b></div>
+    <div class="stat"><i>画像更新时间</i><b class="s">2026-12-20 21:14</b></div>
+  </div>
+
+  <div class="main">
+    <!-- 岗位列表 -->
+    <div>
+      <div class="sec-h">
+        <h2>推荐岗位 <span style="color:var(--mut);font-weight:400;font-size:13px">（按匹配度排序）</span></h2>
+        <span>数据来源：GET /api/v1/jobs/recommendations</span>
+      </div>
+
+      <article class="job" data-job="J001">
+        <span class="demo">演示数据</span>
+        <div class="top">
+          <div class="avatar a1">杭</div>
+          <div>
+            <h3>Java 后端开发工程师</h3>
+            <div class="meta"><span>杭州数联科技</span><span>·</span><span>滨江</span><span>·</span><span>应届</span><span>·</span><span>本科</span></div>
+          </div>
+          <div class="salary">15-22K<small>14 薪</small></div>
+        </div>
+        <div class="chips">
+          <span class="chip ok">Java 命中</span>
+          <span class="chip ok">Spring Boot 命中</span>
+          <span class="chip">MySQL</span>
+          <span class="chip">Redis</span>
+        </div>
+        <div class="why"><b>为什么推荐：</b>你的简历技能命中 <b>2/2</b> 项核心要求（Java、Spring Boot），且霍兰德「研究型 I」与你偏好技术钻研的方向一致。</div>
+        <div class="foot">
+          <button class="btn btn-p btn-sm" data-act="apply">立即投递</button>
+          <button class="btn btn-g btn-sm" data-act="detail">查看详情</button>
+          <span class="time">2 小时前更新</span>
+        </div>
+      </article>
+
+      <article class="job" data-job="J002">
+        <span class="demo">演示数据</span>
+        <div class="top">
+          <div class="avatar a2">苏</div>
+          <div>
+            <h3>全栈开发工程师（校招）</h3>
+            <div class="meta"><span>苏州云枢信息</span><span>·</span><span>工业园区</span><span>·</span><span>应届</span><span>·</span><span>本科</span></div>
+          </div>
+          <div class="salary">13-18K<small>13 薪</small></div>
+        </div>
+        <div class="chips">
+          <span class="chip ok">Java 命中</span>
+          <span class="chip">Vue</span>
+          <span class="chip">Spring Boot</span>
+          <span class="chip">MySQL</span>
+        </div>
+        <div class="why"><b>为什么推荐：</b>命中 <b>1/3</b> 项核心要求（Java），但你的前端经历（Vue）与岗位「全栈」定位高度互补，匹配度次之。</div>
+        <div class="foot">
+          <button class="btn btn-p btn-sm" data-act="apply">立即投递</button>
+          <button class="btn btn-g btn-sm" data-act="detail">查看详情</button>
+          <span class="time">昨天更新</span>
+        </div>
+      </article>
+
+      <article class="job" data-job="J003">
+        <span class="demo">演示数据</span>
+        <div class="top">
+          <div class="avatar a3">沪</div>
+          <div>
+            <h3>后端开发（实习转正）</h3>
+            <div class="meta"><span>上海某金融科技</span><span>·</span><span>浦东</span><span>·</span><span>实习</span><span>·</span><span>本科</span></div>
+          </div>
+          <div class="salary">200-300/天<small>可转正</small></div>
+        </div>
+        <div class="chips">
+          <span class="chip ok">Java 命中</span>
+          <span class="chip bad">外链失效</span>
+          <span class="chip">分布式</span>
+        </div>
+        <div class="why"><b>为什么推荐：</b>命中 <b>1/2</b> 项。该岗位原始链接已失效（<code>linkStatus=INVALID</code>），系统保留记录并给出重试入口，不静默丢弃。</div>
+        <div class="foot">
+          <button class="btn btn-g btn-sm" data-act="retry">重试原链接</button>
+          <button class="btn btn-p btn-sm" data-act="detail">查看详情</button>
+          <span class="time">3 天前更新</span>
+        </div>
+      </article>
+
+      <div class="panel" style="margin-top:16px">
+        <h4>投递进度（我的投递）</h4>
+        <p class="hint">状态码与后端一致：<code>APPLIED → VIEWED → INTERVIEWING → CLOSED</code></p>
+        <div class="flow">
+          <div class="st done"><i></i>已投递<br><span style="font-size:10.5px">APPLIED</span></div>
+          <div class="ln on"></div>
+          <div class="st done"><i></i>已查看<br><span style="font-size:10.5px">VIEWED</span></div>
+          <div class="ln on"></div>
+          <div class="st now"><i></i>面试中<br><span style="font-size:10.5px">INTERVIEWING</span></div>
+          <div class="ln"></div>
+          <div class="st"><i></i>已结束<br><span style="font-size:10.5px">CLOSED</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 侧栏 -->
+    <aside class="side">
+      <div class="panel">
+        <h4>我的霍兰德画像</h4>
+        <p class="hint">六维得分 · 来源 GET /api/v1/holland/profile</p>
+        <svg class="radar" viewBox="0 0 240 210" aria-label="六维雷达图">
+          <g transform="translate(120,104)">
+            <g stroke="#e6ebf3" fill="none">
+              <polygon points="0,-78 67.5,-39 67.5,39 0,78 -67.5,39 -67.5,-39"/>
+              <polygon points="0,-52 45,-26 45,26 0,52 -45,26 -45,-26"/>
+              <polygon points="0,-26 22.5,-13 22.5,13 0,26 -22.5,13 -22.5,-13"/>
+            </g>
+            <g stroke="#e6ebf3">
+              <line x1="0" y1="0" x2="0" y2="-78"/><line x1="0" y1="0" x2="67.5" y2="-39"/>
+              <line x1="0" y1="0" x2="67.5" y2="39"/><line x1="0" y1="0" x2="0" y2="78"/>
+              <line x1="0" y1="0" x2="-67.5" y2="39"/><line x1="0" y1="0" x2="-67.5" y2="-39"/>
+            </g>
+            <!-- R28 I33 A19 S22 E31 C25 -->
+            <polygon points="0,-30.5 31.9,-18.4 17.9,10.3 0,24.1 -29.3,16.9 -23.2,-13.4"
+                     fill="rgba(37,99,235,.16)" stroke="#2563eb" stroke-width="2"/>
+            <g fill="#2563eb">
+              <circle cx="0" cy="-30.5" r="2.8"/><circle cx="31.9" cy="-18.4" r="2.8"/>
+              <circle cx="17.9" cy="10.3" r="2.8"/><circle cx="0" cy="24.1" r="2.8"/>
+              <circle cx="-29.3" cy="16.9" r="2.8"/><circle cx="-23.2" cy="-13.4" r="2.8"/>
+            </g>
+            <g fill="#64748b" font-size="10.5" text-anchor="middle">
+              <text x="0" y="-86">R 现实</text><text x="80" y="-40">I 研究</text>
+              <text x="80" y="50">A 艺术</text><text x="0" y="94">S 社会</text>
+              <text x="-80" y="50">E 企业</text><text x="-80" y="-40">C 常规</text>
+            </g>
+          </g>
+        </svg>
+        <div class="bars">
+          <div class="bar">R <u><s style="width:28%"></s></u><b>28</b></div>
+          <div class="bar">I <u><s style="width:33%"></s></u><b>33</b></div>
+          <div class="bar">A <u><s style="width:19%"></s></u><b>19</b></div>
+          <div class="bar">S <u><s style="width:22%"></s></u><b>22</b></div>
+          <div class="bar">E <u><s style="width:31%"></s></u><b>31</b></div>
+          <div class="bar">C <u><s style="width:25%"></s></u><b>25</b></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h4>求职意向</h4>
+        <p class="hint">来源 PUT /api/v1/holland/profile/intent（M2-AC-2 整改）</p>
+        <div class="kv"><span>意向城市</span><b>杭州 · 苏州</b></div>
+        <div class="kv"><span>期望行业</span><b>互联网 · 教育</b></div>
+        <div class="kv"><span>技能缺口</span><b>分布式 · 消息队列</b></div>
+        <div class="kv"><span>更新于</span><b>2026-12-20</b></div>
+      </div>
+
+      <div class="panel">
+        <h4>简历解析结果</h4>
+        <p class="hint">来源 POST /api/v1/resumes → confirm</p>
+        <div class="chips" style="margin-top:0">
+          <span class="chip ok">Java</span><span class="chip ok">Spring Boot</span>
+          <span class="chip">Vue</span><span class="chip">MySQL</span><span class="chip">Git</span>
+        </div>
+        <div class="kv" style="margin-top:10px"><span>档案状态</span><b>已确认</b></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">校园职途 Campus Career · 前端展示版（离线单文件） · 所有数据为演示样例，非真实岗位</div>
+<div style="max-width:1200px;margin:0 auto;padding:0 0 20px;font-size:12px;color:#7c8aa5">本站为课程演示站点，数据均为演示样例。<a href="docs.html" style="color:#2f5fd0">项目文档</a> · 生成时间：2026-12-24 16:04:31 UTC · 源文件：frontend/public/careers.html</div></footer>
+
+<!-- 详情抽屉 -->
+<div class="mask" id="mask"></div>
+<aside class="drawer" id="drawer">
+  <div class="dh">
+    <div class="avatar a1" id="dAvatar">杭</div>
+    <div style="flex:1">
+      <h3 id="dTitle">Java 后端开发工程师</h3>
+      <div class="meta" id="dMeta"></div>
+    </div>
+    <button class="close" id="dClose">×</button>
+  </div>
+  <div class="db">
+    <h5>岗位描述</h5>
+    <p id="dDesc"></p>
+    <h5>任职要求</h5>
+    <ul id="dReq"></ul>
+    <h5>匹配分析</h5>
+    <div class="why" id="dWhy"></div>
+    <h5>接口示例</h5>
+    <div class="why" style="font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap" id="dApi"></div>
+  </div>
+  <div class="df">
+    <button class="btn btn-p" style="flex:1" id="dApply">立即投递</button>
+    <button class="btn btn-g" id="dCancel">关闭</button>
+  </div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const JOBS = {
+  J001: {
+    avatar:'杭', cls:'a1', title:'Java 后端开发工程师',
+    meta:'杭州数联科技 · 滨江 · 应届 · 本科 · 15-22K',
+    desc:'负责公司核心业务系统的后端开发与维护，参与需求评审、接口设计、性能优化，与前端和测试协作完成版本交付。',
+    req:['熟悉 Java 与面向对象设计，掌握 Spring Boot 常用能力','熟悉 MySQL 索引与事务，能写基本 SQL 优化','了解 Redis、消息队列者优先','良好的沟通与文档习惯'],
+    why:'简历技能命中 <b>2/2</b> 项核心要求（Java、Spring Boot）；霍兰德「研究型 I」33 分为最高维，与技术钻研方向一致。',
+    api:'GET /api/v1/jobs/recommendations\n→ 200\n{\n  "items": [\n    { "jobId": "J001", "matchedSkills": ["Java","Spring Boot"],\n      "linkStatus": "VALID", "isDemo": true }\n  ],\n  "status": null\n}'
+  },
+  J002: {
+    avatar:'苏', cls:'a2', title:'全栈开发工程师（校招）',
+    meta:'苏州云枢信息 · 工业园区 · 应届 · 本科 · 13-18K',
+    desc:'在小型全栈团队中独立承担模块，从接口到页面端到端交付，参与产品迭代与技术选型。',
+    req:['掌握 Java 或 Node.js 之一，能独立完成接口开发','熟悉 Vue 或 React，能还原设计稿','理解前后端联调与接口契约','有个人项目或实习经历'],
+    why:'命中 <b>1/3</b> 项核心要求（Java），但你的 Vue 经历与「全栈」定位互补，综合匹配度次之。',
+    api:'GET /api/v1/jobs/recommendations\n→ 200\n{ "items": [ { "jobId": "J002", "matchedSkills": ["Java"], "linkStatus": "VALID" } ] }'
+  },
+  J003: {
+    avatar:'沪', cls:'a3', title:'后端开发（实习转正）',
+    meta:'上海某金融科技 · 浦东 · 实习 · 本科 · 200-300/天',
+    desc:'参与交易链路的服务开发与稳定性建设，实习期满考核通过可转正。',
+    req:['Java 基础扎实','了解分布式与缓存','能阅读英文技术文档'],
+    why:'命中 <b>1/2</b> 项。原始链接已失效（<code>linkStatus=INVALID</code>），系统保留记录并提供 <code>retryUrl</code>，不静默丢弃。',
+    api:'GET /api/v1/jobs/recommendations\n→ 200\n{\n  "items": [\n    { "jobId": "J003", "linkStatus": "INVALID",\n      "retryUrl": "https://example.com/jobs/J003/retry" }\n  ]\n}'
+  }
+};
+
+const $ = s => document.querySelector(s);
+const toast = msg => { const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('on'),1900); };
+
+function openJob(id){
+  const j = JOBS[id]; if(!j) return;
+  $('#dAvatar').textContent = j.avatar;
+  $('#dAvatar').className = 'avatar ' + j.cls;
+  $('#dTitle').textContent = j.title;
+  $('#dMeta').textContent = j.meta;
+  $('#dDesc').textContent = j.desc;
+  $('#dReq').innerHTML = j.req.map(r=>`<li>${r}</li>`).join('');
+  $('#dWhy').innerHTML = j.why;
+  $('#dApi').textContent = j.api;
+  $('#dApply').onclick = () => { toast(`已投递 ${j.title} · 状态 APPLIED`); closeDrawer(); };
+  $('#mask').classList.add('on'); $('#drawer').classList.add('on');
+}
+function closeDrawer(){ $('#mask').classList.remove('on'); $('#drawer').classList.remove('on'); }
+$('#mask').onclick = closeDrawer; $('#dClose').onclick = closeDrawer; $('#dCancel').onclick = closeDrawer;
+
+document.querySelectorAll('.job').forEach(el=>{
+  el.addEventListener('click', e=>{
+    const act = e.target.dataset.act;
+    const id = el.dataset.job;
+    if(act === 'apply'){ e.stopPropagation(); toast(`已投递 ${JOBS[id].title} · 状态 APPLIED`); return; }
+    if(act === 'retry'){ e.stopPropagation(); toast('原链接失效，已生成重试入口 retryUrl'); return; }
+    openJob(id);
+  });
+});
+
+document.querySelectorAll('.tag').forEach(t=>t.onclick=()=>{ document.querySelectorAll('.tag').forEach(x=>x.classList.remove('on')); t.classList.add('on'); });
+</script>
+</body>
+</html>
