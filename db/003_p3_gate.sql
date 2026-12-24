@@ -2,7 +2,8 @@
 -- 003_p3_gate.sql — MVP2 迁移 P3 校验闸门（P3-1 ～ P3-8）
 -- 来源：docs/architecture/mvp2-migration-plan.md §2.5
 -- 关联：#209（T13 数据库增量迁移）
--- 性质：校验查询，不修改 schema —— 全文件仅 SELECT，零 DDL、零 DML
+-- 性质：校验查询，不修改 schema —— 只读，不写数据、不改结构；
+--       P3-4 用会话级 PREPARE 做列存在性守卫，不改 schema
 -- 用法：在 002_mvp2.sql 的 P1 / P2 执行完成后、P4 切读之前执行；
 --       每条输出都带 check_item 标签，可直接粘贴进迁移验收记录。
 -- 闸门规则：P3-1 ～ P3-8 任一项不达预期 → 停止，不进 P4，按计划 §3 回滚。
@@ -26,12 +27,22 @@ SELECT 'P3-3-expected_industry_not_array' AS check_item, COUNT(*) AS bad_rows
  WHERE expected_industry IS NOT NULL
    AND JSON_TYPE(expected_industry) <> 'ARRAY';
 
--- ---------- P3-4 M-3 回填完整性：预期 0 ----------
-SELECT 'P3-4-expected_industry_unbackfilled' AS check_item, COUNT(*) AS bad_rows
-  FROM holland_profile
- WHERE expected_industry IS NULL
-   AND expected_industry_v1 IS NOT NULL
-   AND TRIM(expected_industry_v1) <> '';
+-- ---------- P3-4 M-3 回填完整性：预期 0（P5 后按设计跳过） ----------
+-- 守卫：002 若已执行 P5，expected_industry_v1 已被 DROP，直接引用会报
+--       Unknown column 'expected_industry_v1'；故先查列是否存在，再决定执行哪条。
+-- 列存在（P5 前）→ 正常校验回填完整性；列不存在（P5 后）→ 输出一行 SKIPPED。
+SET @p3_4_v1_exists := (SELECT COUNT(*) FROM information_schema.COLUMNS
+                         WHERE TABLE_SCHEMA = DATABASE()
+                           AND TABLE_NAME = 'holland_profile'
+                           AND COLUMN_NAME = 'expected_industry_v1');
+
+SET @p3_4_sql := IF(@p3_4_v1_exists > 0,
+  'SELECT ''P3-4-expected_industry_unbackfilled'' AS check_item, COUNT(*) AS bad_rows FROM holland_profile WHERE expected_industry IS NULL AND expected_industry_v1 IS NOT NULL AND TRIM(expected_industry_v1) <> ''''',
+  'SELECT ''P3-4 SKIPPED: post-P5 by design (backfill check is pre-P5 only)'' AS check_item, NULL AS bad_rows');
+
+PREPARE p3_4_stmt FROM @p3_4_sql;
+EXECUTE p3_4_stmt;
+DEALLOCATE PREPARE p3_4_stmt;
 
 -- ---------- P3-5 A-1 student_intent 结构：预期 1 ----------
 SELECT 'P3-5-student_intent_uk' AS check_item, COUNT(*) AS hit
