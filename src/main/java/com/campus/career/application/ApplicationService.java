@@ -5,6 +5,7 @@ import com.campus.career.common.ErrorCode;
 import com.campus.career.job.JobCatalog;
 import com.campus.career.job.JobPosting;
 import java.time.OffsetDateTime;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 /**
@@ -15,15 +16,19 @@ import org.springframework.stereotype.Service;
  *   <li>创建：jobId 缺失 → jobId 无法解析 → 原子插入（唯一键冲突 409 ALREADY_APPLIED），前两步不过不写库；</li>
  *   <li>流转：目标状态非法 → 记录不存在/非本人（合并 404，不暴露存在性）→ 状态机校验（409）→ 乐观锁更新。</li>
  * </ul>
- * 自动过期与完整流转验收（T16）不在本类本次范围内，状态机规则按 spec §4.1 全量落表。
+ * 状态机规则按 spec §4.1 全量落表；按 docs/review/mvp2-task-boundaries.md 边界 3
+ * 不做自动过期，只允许显式流转。
  */
 @Service
 public class ApplicationService {
 
     private final ApplicationRepository repository;
+    private final Optional<JobIdResolver> jobIdResolver;
 
-    public ApplicationService(ApplicationRepository repository) {
+    public ApplicationService(ApplicationRepository repository,
+                              Optional<JobIdResolver> jobIdResolver) {
         this.repository = repository;
+        this.jobIdResolver = jobIdResolver;
     }
 
     /**
@@ -106,10 +111,15 @@ public class ApplicationService {
     }
 
     /**
-     * 内存 profile：按 {@link JobCatalog} 解析 jobId；解析失败返 400 INVALID_JOB_ID（不是 404）。
-     * 落库 profile 的 jobId→job.id 映射由 T16 的 JobIdResolver 接管，服务层调用点不变。
+     * 解析 jobId；解析失败返 400 INVALID_JOB_ID（不是 404），不写库。
+     *
+     * <p>mysql profile 下先经 {@link JobIdResolver}（D-5 静态映射）校验；
+     * 默认 profile 无该 bean，直接按 {@link JobCatalog} 解析。
      */
     private JobPosting resolveJob(String jobId) {
+        if (jobIdResolver.isPresent() && jobIdResolver.get().resolve(jobId).isEmpty()) {
+            throw new BusinessException(ErrorCode.INVALID_JOB_ID);
+        }
         return JobCatalog.find(jobId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_JOB_ID));
     }
