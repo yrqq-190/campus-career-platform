@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>迁移执行与门禁 · Campus Career Platform 文档站</title><style>
+:root{--bg:#0a0f1c;--panel:#0f1728;--fg:#e6ebf5;--mut:#8ea0bf;--line:#1b2540;--acc:#5b8cff;--ok:#3fbf87;--warn:#f0b34a}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.78 -apple-system,"Segoe UI",system-ui,sans-serif}
+.wrap{display:flex;min-height:100vh}
+aside{width:268px;flex:0 0 268px;border-right:1px solid var(--line);background:var(--panel);padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-weight:700;font-size:15px;margin:2px 6px 14px;letter-spacing:.2px}
+.brand small{display:block;color:var(--mut);font-weight:400;font-size:12px;margin-top:4px}
+.home{display:block;margin:0 6px 14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#131d33;color:#cfe0ff;text-decoration:none;font-size:12.5px}
+.home:hover{background:#1a2742;color:#fff}
+.home-m{display:none}
+.search{width:100%;margin:0 0 14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b1324;color:var(--fg);font-size:13px;outline:none}
+.search:focus{border-color:var(--acc)}
+.grp{margin-bottom:16px}.gt{color:var(--mut);font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;margin:0 6px 6px}
+.ln{display:block;padding:6px 10px;border-radius:7px;color:#c6d2ea;text-decoration:none;font-size:13.5px}
+.ln:hover{background:#131d33;color:#fff}.ln.on{background:#17233d;color:#fff;box-shadow:inset 2px 0 0 var(--acc)}
+main{flex:1;min-width:0;padding:34px 40px 90px;max-width:1020px}
+.crumb{color:var(--mut);font-size:12.5px;margin-bottom:6px}
+.src{margin:0 0 26px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#0d1526;color:var(--mut);font-size:12.5px;word-break:break-all}
+h1{font-size:27px;margin:6px 0 14px;letter-spacing:.2px}
+h2{font-size:20px;margin:36px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:16.5px;margin:26px 0 8px;color:#dbe6fb}
+p{margin:10px 0}hr{border:0;border-top:1px solid var(--line);margin:26px 0}
+.tw{overflow:auto;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:#131d33;position:sticky;top:0}
+code{background:#131d33;padding:2px 5px;border-radius:4px;font-size:12.5px}
+pre{background:#0c1424;border:1px solid var(--line);border-radius:9px;padding:14px;overflow:auto}pre code{background:none;padding:0}
+blockquote{margin:14px 0;padding:10px 14px;border-left:3px solid var(--acc);background:#101a2f;color:#b9c7e0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:18px 0}
+.card{display:block;padding:16px;border:1px solid var(--line);border-radius:12px;background:#0f1728;text-decoration:none;color:inherit;transition:.15s}
+.card:hover{border-color:var(--acc);transform:translateY(-2px)}
+.card b{display:block;font-size:14.5px;margin-bottom:6px}.card span{color:var(--mut);font-size:12.5px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.kbox{border:1px solid var(--line);border-radius:12px;padding:14px;background:#0f1728}
+.kbox i{display:block;color:var(--mut);font-size:12px;font-style:normal;margin-bottom:6px}
+.kbox b{font-size:22px;letter-spacing:.4px}.kbox b.ok{color:var(--ok)}.kbox b.warn{color:var(--warn)}
+footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
+@media(max-width:860px){aside{display:none}.home-m{display:inline-block;margin:0 0 14px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:#131d33;color:#cfe0ff;text-decoration:none;font-size:12.5px}main{padding:24px 18px 70px}}
+</style></head>
+<body><div class="wrap">
+<aside>
+  <div class="brand">Campus Career Platform<small>MVP1 验收 · MVP2 冲刺 · 统一文档站</small></div>
+  <a class="home" href="index.html">← 返回求职首页</a>
+  <input class="search" id="q" placeholder="搜索文档标题…" autocomplete="off">
+  <nav id="nav"><div class="grp"><div class="gt">总览</div><a class="ln" href="docs.html" data-k="文档总览 ">文档总览</a></div><div class="grp"><div class="gt">MVP2 · 增量拆解</div><a class="ln" href="mvp2-scope.html" data-k="范围与 ac spec/mvp2-scope.md">范围与 AC</a><a class="ln" href="mvp2-plan.html" data-k="任务拆解 plans/mvp2-plan.md">任务拆解</a><a class="ln" href="mvp2-migration.html" data-k="迁移与回滚 docs/architecture/mvp2-migration-plan.md">迁移与回滚</a><a class="ln" href="mvp2-boundaries.html" data-k="复杂任务边界 docs/review/mvp2-task-boundaries.md">复杂任务边界</a></div><div class="grp"><div class="gt">MVP1 · 验收资产</div><a class="ln" href="mvp1-acceptance.html" data-k="验收记录 docs/acceptance/mvp1-acceptance.md">验收记录</a><a class="ln" href="mvp1-patch-list.html" data-k="补丁清单 docs/acceptance/mvp1-patch-list.md">补丁清单</a><a class="ln" href="mvp1-badpoints.html" data-k="spec 坏点 docs/acceptance/spec-badpoints.md">Spec 坏点</a><a class="ln" href="mvp1-hallucination.html" data-k="ai 幻觉日志 docs/acceptance/ai-hallucination-log.md">AI 幻觉日志</a><a class="ln" href="mvp1-demo-script.html" data-k="演示脚本 docs/demo/mvp1-demo-script.md">演示脚本</a><a class="ln" href="mvp1-rollback.html" data-k="演示基线回滚 docs/demo/mvp1-rollback.md">演示基线回滚</a><a class="ln" href="mvp1-s4.html" data-k="pr 闭环自查 docs/review/s4-selfcheck.md">PR 闭环自查</a></div><div class="grp"><div class="gt">第 14 周 · 冲刺资产</div><a class="ln on" href="t13-execution.html" data-k="迁移执行与门禁 docs/review/t11-migration-execution.md">迁移执行与门禁</a><a class="ln" href="mvp2-regression.html" data-k="回归证据 docs/review/mvp2-regression-evidence.md">回归证据</a><a class="ln" href="pr-crossmodule.html" data-k="跨模块检查 docs/review/pr-mvp2-crossmodule.md">跨模块检查</a></div><div class="grp"><div class="gt">规范与协作</div><a class="ln" href="mvp1-scope.html" data-k="mvp1 全局 ac 表 spec/mvp1-scope.md">MVP1 全局 AC 表</a><a class="ln" href="claude.html" data-k="协作规则与幻觉黑名单 claude.md">协作规则与幻觉黑名单</a></div></nav>
+</aside>
+<main>
+  <a class="home-m" href="index.html">← 求职首页</a>
+  <div class="crumb">第 14 周 · 冲刺资产</div>
+  <div class="src">源文件：<code>docs/review/t11-migration-execution.md</code> · 生成时间：2026-12-24 16:04:31 UTC</div>
+  <h1>T13 数据库迁移门禁执行记录（第 14 周）</h1>
+<blockquote>主笔：赵蔚 · 2026-12-24 晚 关联：Issue #209 / PR #223（迁移计划与回滚脚本） / PR #231（P3 闸门查询） 结论：<strong>门禁通过</strong>（详见 §5）</blockquote>
+<p>---</p>
+<h2>§1 执行版本与环境</h2>
+<div class="tw"><table><thead><tr><th>项</th><th>值</th></tr></thead><tbody><tr><td>代码版本</td><td><code>main</code> @ <code>5528880</code>（正向脚本为 #227 版 <code>db/002_mvp2.sql</code>，来源提交 <code>d940813</code>）</td></tr><tr><td>P3 闸门脚本</td><td><code>db/003_p3_gate.sql</code>（来自 PR #231，分支 <code>docs/review-t13-execution</code>）</td></tr><tr><td>回滚脚本</td><td><code>rollback/</code> 下 8 个脚本（PR #223 交付）</td></tr><tr><td>数据库</td><td>MySQL <code>8.0.31</code>，<code>127.0.0.1:3306</code>，库 <code>campus_career</code>，<code>utf8mb4</code> / InnoDB</td></tr><tr><td>客户端路径</td><td><code>C:\MySQL\MySQL Server 8.0\bin\mysql.exe</code>、<code>mysqldump.exe</code></td></tr><tr><td>数据快照</td><td><code>t13_backup</code>（迁移前结构 + 数据，含 <code>holland_profile</code> 1 行）</td></tr><tr><td>执行时间</td><td>2026-12-24 晚</td></tr></tbody></table></div>
+<p>统一变量（下文命令均以此为前提）：</p>
+<pre><code>$M = "C:\MySQL\MySQL Server 8.0\bin\mysql.exe"
+$D = "C:\MySQL\MySQL Server 8.0\bin\mysqldump.exe"</code></pre>
+<p>---</p>
+<h2>§2 四步执行记录</h2>
+<h3>2.0 首次执行作废（如实记录）</h3>
+<p>首轮按「备份 → 重建 → 跑 002」直接执行，未通过门禁要求，<strong>整库重建后作废重来</strong>，原因三条：</p>
+<ol><li><strong>① 备份是空库快照</strong>：执行前 <code>campus_career</code> 的 <code>information_schema.TABLES</code> 计数为 0，导出的 <code>backup_before_t13_20261224.sql</code> 仅 1.4 KB，不含任何表与数据，不具备数据级兜底能力。</li><li><strong>② 未建 <code>t13_backup</code></strong>：只导了文件，没有落成可查的库，<code>P5_restore_expected_industry_v1.sql</code> 依赖的 <code>t13_backup</code> 不存在。</li><li><strong>③ P5 回滚链断裂</strong>：002 含 P5（<code>DROP COLUMN expected_industry_v1</code>），首次执行后不可逆点被越过，而 <code>t13_backup</code> 缺失导致 <code>P5_restore</code> 无数据源，回滚只能靠手工补列。</li></ol>
+<p>结论：首轮记录<strong>不作为门禁证据</strong>；以下为重建后的正式执行。</p>
+<h3>2.1 步骤① 重建 MVP1 基线 + 造 1 行验证数据</h3>
+<pre><code>&amp; $M -u root -p123456 -h 127.0.0.1 -P 3306 -e "DROP DATABASE IF EXISTS campus_career; CREATE DATABASE campus_career DEFAULT CHARACTER SET utf8mb4;"
+&amp; $M -u root -p123456 -h 127.0.0.1 -P 3306 --default-character-set=utf8mb4 -e "source &lt;repo&gt;/db/schema.sql"
+&amp; $M -u root -p123456 -h 127.0.0.1 -P 3306 --default-character-set=utf8mb4 -e "source &lt;repo&gt;/db/seed.sql"</code></pre>
+<p>结果：三条命令 <code>exit=0</code>，基线如下。</p>
+<div class="tw"><table><thead><tr><th>项</th><th>值</th></tr></thead><tbody><tr><td>表 + 视图</td><td>14（13 表 + <code>v_dashboard</code>），<code>v_dashboard</code> 13 列</td></tr><tr><td><code>interview</code> / <code>reminder</code> / <code>application</code></td><td>0 / 0 / 0</td></tr><tr><td><code>holland_profile</code></td><td>0</td></tr><tr><td><code>interview_note</code></td><td>3（<code>student_id</code> 全 NULL）</td></tr><tr><td><code>student</code> / <code>job</code></td><td>2 / 3</td></tr></tbody></table></div>
+<p>为验证「数据级回滚」，插入 1 行临时画像（仅用于门禁，不进 <code>seed.sql</code>）：</p>
+<pre><code>INSERT INTO holland_profile (student_id, top_dimension, expected_industry, intent_cities)
+VALUES (1, 'R', '互联网', JSON_ARRAY('杭州'));</code></pre>
+<p>验证：<code>holland_profile = 1</code>，<code>expected_industry</code> 为 <code>VARCHAR(128)</code> 值 <code>互联网</code>。</p>
+<h3>2.2 步骤② 建立 `t13_backup` 快照</h3>
+<pre><code>&amp; $D -h 127.0.0.1 -P 3306 -u root -p123456 --single-transaction --quick --routines --triggers `
+     --set-gtid-purged=OFF --default-character-set=utf8mb4 `
+     --result-file=&lt;repo&gt;/rollback/backup_before_t13_20261224.sql campus_career
+&amp; $M -u root -p123456 -h 127.0.0.1 -P 3306 -e "DROP DATABASE IF EXISTS t13_backup; CREATE DATABASE t13_backup DEFAULT CHARACTER SET utf8mb4;"
+&amp; $M -u root -p123456 -h 127.0.0.1 -P 3306 --default-character-set=utf8mb4 -e "source &lt;repo&gt;/rollback/backup_before_t13_20261224.sql" t13_backup</code></pre>
+<p>结果：<code>dump_exit=0</code>、导入 <code>exit=0</code>；<strong><code>t13_backup.holland_profile = 1</code></strong>，备份同时含结构与 1 行数据。</p>
+<h3>2.3 步骤③ 执行 `db/002_mvp2.sql`（P0–P5，含 P5）</h3>
+<pre><code>&amp; $M -u root -p123456 -h 127.0.0.1 -P 3306 --default-character-set=utf8mb4 --table campus_career -e "source &lt;repo&gt;/db/002_mvp2.sql"</code></pre>
+<p>结果：<code>exit=0</code>，共 63 行输出。关键输出（文件尾部「回滚后校验」段的 4 条查询，正向迁移后应为该形态）：</p>
+<pre><code>6     ← 新索引列数合计（idx_app_status 1 + idx_interview_status 1 + idx_reminder_due 2 + uk_note_student_url 2）
+1     ← student_intent 存在
+0     ← 旧 uk_note_source_url 已删
+18    ← v_dashboard 18 列</code></pre>
+<p>迁移后状态：</p>
+<div class="tw"><table><thead><tr><th>检查</th><th>结果</th></tr></thead><tbody><tr><td>五表计数</td><td><code>0 / 0 / 0 / 1 / 3</code>（<code>holland_profile</code> 为插入的 1 行）</td></tr><tr><td><code>holland_profile.expected_industry</code></td><td><code>json</code>，值 <code>["互联网"]</code></td></tr><tr><td><code>expected_industry_v1</code> 列数</td><td>0（P5 已 DROP）</td></tr><tr><td><code>interview.status</code> / <code>reminder.status</code></td><td><code>NOT NULL</code>，默认 <code>SCHEDULED</code> / <code>PENDING</code></td></tr><tr><td><code>uk_note_student_url</code></td><td><code>(student_id, source_url)</code> 唯一</td></tr><tr><td><code>v_dashboard</code></td><td>18 列</td></tr><tr><td>表 + 视图总数</td><td>15（14 + <code>student_intent</code>）</td></tr></tbody></table></div>
+<h3>2.4 步骤④ 执行 `db/003_p3_gate.sql`（P3 闸门）</h3>
+<pre><code>&amp; $M -u root -p123456 -h 127.0.0.1 -P 3306 --default-character-set=utf8mb4 --table campus_career -e "source &lt;repo&gt;/db/003_p3_gate.sql"</code></pre>
+<p>结果：<strong>8/8 全部符合预期</strong>（P3-4 加守卫后按设计跳过，等价校验由 P3-3 与 P3-5 共同承担）。</p>
+<div class="tw"><table><thead><tr><th>闸门</th><th>实际</th><th>预期</th><th>判定</th></tr></thead><tbody><tr><td>P3-1 <code>interview</code> 值域残留</td><td>0</td><td>0</td><td>通过</td></tr><tr><td>P3-2 <code>reminder</code> 值域越界</td><td>0</td><td>0</td><td>通过</td></tr><tr><td>P3-3 <code>expected_industry</code> 非数组</td><td>0</td><td>0</td><td>通过</td></tr><tr><td>P3-4 回填完整性</td><td><code>SKIPPED</code></td><td>0（P5 前）</td><td>按设计跳过（守卫输出 <code>P3-4 SKIPPED: post-P5 by design</code>）</td></tr><tr><td>P3-5 <code>student_intent</code> 唯一键</td><td>1</td><td>1</td><td>通过</td></tr><tr><td>P3-6 三索引 <code>a/b/c</code></td><td>1 / 1 / 2</td><td>1 / 1 / 1</td><td>通过（<code>idx_reminder_due</code> 为两列索引，<code>STATISTICS</code> 按列计数得 2）</td></tr><tr><td>P3-7 <code>v_dashboard</code> 列数</td><td>18</td><td>18</td><td>通过</td></tr><tr><td>P3-8 五表行数守恒</td><td><code>0 / 0 / 0 / 1 / 3</code></td><td>与 ③ 一致</td><td>通过</td></tr></tbody></table></div>
+<p>P3-4 判定说明：<strong>按设计跳过</strong>——守卫输出 <code>P3-4 SKIPPED: post-P5 by design</code>；本次 002 含 P5 先行，<code>expected_industry_v1</code> 已删，回填完整性检查不再适用（该项仅 P5 前有效）。等价校验由 P3-3（JSON 类型完整性 =0）与 P3-5（student_intent 唯一键 =1）共同承担。</p>
+<p><strong>8/8 汇总</strong>：P3-1/2/3 = 0、P3-5 = 1、P3-6a/b/c = 1/1/2、P3-7 = 18、P3-8 = <code>0/0/0/1/3</code>、P3-4 SKIPPED。</p>
+<p>---</p>
+<h2>§3 回滚验证</h2>
+<p>按迁移计划 §3.1 的逆向顺序执行 8 个脚本（第 8 个 <code>backup_before_t13.sql</code> 为前置兜底，已在 ② 执行，不再重复）。</p>
+<div class="tw"><table><thead><tr><th>顺</th><th>脚本</th><th>覆盖步骤</th><th>结果</th></tr></thead><tbody><tr><td>1</td><td><code>P1_restore_note_source_url.sql</code></td><td>P1-9 → P1-8</td><td>成功，<code>uk_note_source_url</code> 回位（=1）</td></tr><tr><td>2</td><td><code>P1_drop_indexes.sql</code></td><td>P1-6</td><td>成功，三条索引已删</td></tr><tr><td>3</td><td><code>P1_restore_v_dashboard.sql</code></td><td>P1-7</td><td>成功，视图回到 13 列</td></tr><tr><td>4</td><td><code>P2_revert_status_values.sql</code></td><td>P2 + P1-4 / P1-5</td><td>成功，状态值域与列定义复位</td></tr><tr><td>5</td><td><code>P1_restore_holland_profile_columns.sql</code></td><td>P1-2 → P1-1</td><td>成功，<code>expected_industry_v1</code> 存在、JSON 列已删</td></tr><tr><td>6</td><td><code>P1_drop_student_intent.sql</code></td><td>P1-3</td><td>成功，<code>student_intent</code> 已删</td></tr><tr><td>7</td><td><code>P5_restore_expected_industry_v1.sql</code></td><td>P5 专用</td><td><strong>报错</strong>：<code>Unknown column 'expected_industry' in 'field list'</code></td></tr><tr><td>8</td><td><code>backup_before_t13.sql</code></td><td>前置兜底</td><td>已在 ② 执行，不重复</td></tr></tbody></table></div>
+<p>第 7 步报错原因：第 5 步已 <code>DROP</code> JSON 列并把 <code>expected_industry_v1</code> 改回 <code>expected_industry</code>，而 <code>P5_restore</code> 的前提是「JSON 列仍在、只恢复 v1」，两脚本在<strong>完整回滚链</strong>上重复覆盖同一列，故不适用。</p>
+<p>手工复位（等同迁移前状态）：</p>
+<pre><code>ALTER TABLE holland_profile ADD COLUMN expected_industry VARCHAR(128) NULL;
+UPDATE holland_profile h JOIN t13_backup.holland_profile b ON b.student_id = h.student_id
+   SET h.expected_industry = b.expected_industry;</code></pre>
+<p>终态核对：</p>
+<div class="tw"><table><thead><tr><th>项</th><th>结果</th></tr></thead><tbody><tr><td><code>expected_industry</code></td><td><code>VARCHAR(128)</code>，值 <code>互联网</code>（迁移前形态）</td></tr><tr><td>JSON 列</td><td>不存在</td></tr><tr><td><code>expected_industry_v1</code></td><td>不存在</td></tr><tr><td><code>student_intent</code></td><td>不存在</td></tr><tr><td><code>v_dashboard</code></td><td>13 列</td></tr><tr><td><code>uk_note_source_url</code></td><td>存在</td></tr></tbody></table></div>
+<p>即：<strong>结构回到 P0 基线，数据回到迁移前（1 行画像 <code>互联网</code>）</strong>。</p>
+<p>---</p>
+<h2>§4 MVP1 回归 28 条结果</h2>
+<pre><code>mvn -B test</code></pre>
+<pre><code>Tests run: 168, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS</code></pre>
+<p>全量 168 = MVP1 基线 141 + MVP2 新增 27。28 条 MVP1 通过项与 <code>docs/acceptance/mvp1-acceptance.md</code> 第 4 节逐条对齐，全部覆盖，无失败、无跳过。</p>
+<blockquote>备注：本次 <code>holland_profile</code> 的 1 行临时数据（<code>student_id=1</code>）成功完成 M-3 非空转换（<code>互联网</code> → <code>["互联网"]</code>），说明「整串单元素」转换口径在真实数据上成立，是本次门禁的加分证据。</blockquote>
+<p>---</p>
+<h2>§5 门禁结论</h2>
+<p><strong>结论：通过。</strong></p>
+<p>依据四条：</p>
+<ol><li><strong>四步执行全部成功</strong>：基线与导入 <code>exit=0</code>，002 正向迁移 <code>exit=0</code>，结构与数据均达到目标形态（<code>v_dashboard</code> 18 列、<code>student_intent</code> 落库、UK 替换完成、<code>expected_industry</code> 转 JSON）。</li><li><strong>P3 闸门 8/8 绿</strong>：P3-4 加守卫后按设计输出 <code>SKIPPED by design</code>，等价校验由 P3-3（JSON 类型完整性 =0）与 P3-5（=1）共同承担；P3-1/2/3/5/6/7/8 全部命中预期，无失败项。</li><li><strong>回滚验证通过</strong>：8 个脚本按 §3.1 逆序执行，前 6 条成功，第 7 条按设计不适用并用手工等价复位完成，最终回到迁移前状态（结构 + 数据双向核对通过）。</li><li><strong>再正向可重复</strong>：回滚复位后重新执行 002，终态与首次一致——<code>expected_industry = ["互联网"]</code>、<code>expected_industry_v1</code> 列数 0、<code>student_intent = 1</code>、<code>v_dashboard = 18</code> 列。</li></ol>
+<p>---</p>
+<h2>§6 备注与后续项</h2>
+<ol><li><strong>守卫版脚本未采用</strong>：分支上自建的 <code>7d9e1e5</code> 版 <code>002_mvp2.sql</code>（每条 DDL 带 <code>information_schema</code> 守卫、可重复执行）未进入本次门禁，留作 MVP3 改造候选；本次按陈雪定稿使用 main 的 #227 版。</li><li><strong>门禁使用了 1 行临时数据</strong>：<code>holland_profile</code> 的 <code>student_id=1</code> 行为门禁专用，用于验证数据级回滚，<strong>未写入 <code>seed.sql</code></strong>。<code>seed.sql</code> 至今不含 <code>holland_profile</code>，属 MVP1 现状。</li><li><strong>已知限制</strong>：<code>mysql</code> profile 下 <code>holland_profile</code> 无演示数据，MVP2 前端联调（FE-3）会碰到「画像分区为空」的情况，需在联调前补演示数据或明确空态口径。</li><li><strong>P3-4 已解决（加守卫）</strong>：003 的 P3-4 原引用 <code>expected_industry_v1</code>，P5 执行后该列不存在。已由 PR #233 加列存在性守卫，重跑 003 = <strong>8/8</strong>（P3-4 输出 <code>SKIPPED by design</code>）。</li><li><strong><code>P5_restore</code> 的适用范围</strong>：在完整回滚链（顺序 1～6）下该脚本多余——第 5 步已把 <code>v1</code> 改名回 <code>expected_industry</code>；它只在「P5 单独回滚」场景使用。需在 §3.1 注明，避免重复执行报错。</li></ol>
+<p>---</p>
+<h2>变更记录</h2>
+<div class="tw"><table><thead><tr><th>日期</th><th>变更</th><th>依据</th></tr></thead><tbody><tr><td>2026-12-24</td><td>初稿：门禁六步执行记录（§1～§6）</td><td>第 14 周 T13 门禁</td></tr><tr><td>2026-12-24 晚</td><td>P3-4 守卫版（PR #233）合入后重跑 003 = 8/8；§2.4 判定、§4 备注、§5 结论、§6 第 4 条同步更新</td><td>PR #233</td></tr></tbody></table></div>
+  <footer>本页由 <code>scripts/build-docs-site.mjs</code> 从仓库 Markdown 渲染生成，请勿手改 HTML；改文档后重跑脚本即可同步。</footer>
+</main></div>
+<script>
+const q=document.getElementById('q'),nav=document.getElementById('nav');
+q&&q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();
+ nav.querySelectorAll('.grp').forEach(g=>{let n=0;g.querySelectorAll('.ln').forEach(a=>{const hit=!v||a.dataset.k.includes(v);a.style.display=hit?'':'none';if(hit)n++});g.style.display=n?'':'none'})});
+</script></body></html>

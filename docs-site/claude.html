@@ -8,6 +8,9 @@ body{background:var(--bg);color:var(--fg);font:15px/1.78 -apple-system,"Segoe UI
 aside{width:268px;flex:0 0 268px;border-right:1px solid var(--line);background:var(--panel);padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
 .brand{font-weight:700;font-size:15px;margin:2px 6px 14px;letter-spacing:.2px}
 .brand small{display:block;color:var(--mut);font-weight:400;font-size:12px;margin-top:4px}
+.home{display:block;margin:0 6px 14px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#131d33;color:#cfe0ff;text-decoration:none;font-size:12.5px}
+.home:hover{background:#1a2742;color:#fff}
+.home-m{display:none}
 .search{width:100%;margin:0 0 14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#0b1324;color:var(--fg);font-size:13px;outline:none}
 .search:focus{border-color:var(--acc)}
 .grp{margin-bottom:16px}.gt{color:var(--mut);font-size:11.5px;letter-spacing:.6px;text-transform:uppercase;margin:0 6px 6px}
@@ -35,17 +38,19 @@ blockquote{margin:14px 0;padding:10px 14px;border-left:3px solid var(--acc);back
 .kbox i{display:block;color:var(--mut);font-size:12px;font-style:normal;margin-bottom:6px}
 .kbox b{font-size:22px;letter-spacing:.4px}.kbox b.ok{color:var(--ok)}.kbox b.warn{color:var(--warn)}
 footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
-@media(max-width:860px){aside{display:none}main{padding:24px 18px 70px}}
+@media(max-width:860px){aside{display:none}.home-m{display:inline-block;margin:0 0 14px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:#131d33;color:#cfe0ff;text-decoration:none;font-size:12.5px}main{padding:24px 18px 70px}}
 </style></head>
 <body><div class="wrap">
 <aside>
-  <div class="brand">Campus Career Platform<small>MVP1 验收 · MVP2 增量拆解</small></div>
+  <div class="brand">Campus Career Platform<small>MVP1 验收 · MVP2 冲刺 · 统一文档站</small></div>
+  <a class="home" href="index.html">← 返回求职首页</a>
   <input class="search" id="q" placeholder="搜索文档标题…" autocomplete="off">
-  <nav id="nav"><div class="grp"><div class="gt">总览</div><a class="ln" href="index.html" data-k="首页 ">首页</a></div><div class="grp"><div class="gt">MVP2 · 增量拆解</div><a class="ln" href="mvp2-scope.html" data-k="范围与 ac spec/mvp2-scope.md">范围与 AC</a><a class="ln" href="mvp2-plan.html" data-k="任务拆解 plans/mvp2-plan.md">任务拆解</a><a class="ln" href="mvp2-migration.html" data-k="迁移与回滚 docs/architecture/mvp2-migration-plan.md">迁移与回滚</a><a class="ln" href="mvp2-boundaries.html" data-k="复杂任务边界 docs/review/mvp2-task-boundaries.md">复杂任务边界</a></div><div class="grp"><div class="gt">MVP1 · 验收资产</div><a class="ln" href="mvp1-acceptance.html" data-k="验收记录 docs/acceptance/mvp1-acceptance.md">验收记录</a><a class="ln" href="mvp1-patch-list.html" data-k="补丁清单 docs/acceptance/mvp1-patch-list.md">补丁清单</a><a class="ln" href="mvp1-badpoints.html" data-k="spec 坏点 docs/acceptance/spec-badpoints.md">Spec 坏点</a><a class="ln" href="mvp1-hallucination.html" data-k="ai 幻觉日志 docs/acceptance/ai-hallucination-log.md">AI 幻觉日志</a><a class="ln" href="mvp1-demo-script.html" data-k="演示脚本 docs/demo/mvp1-demo-script.md">演示脚本</a><a class="ln" href="mvp1-rollback.html" data-k="演示基线回滚 docs/demo/mvp1-rollback.md">演示基线回滚</a><a class="ln" href="mvp1-s4.html" data-k="pr 闭环自查 docs/review/s4-selfcheck.md">PR 闭环自查</a></div><div class="grp"><div class="gt">规范与协作</div><a class="ln" href="mvp1-scope.html" data-k="mvp1 全局 ac 表 spec/mvp1-scope.md">MVP1 全局 AC 表</a><a class="ln on" href="claude.html" data-k="协作规则与幻觉黑名单 claude.md">协作规则与幻觉黑名单</a></div></nav>
+  <nav id="nav"><div class="grp"><div class="gt">总览</div><a class="ln" href="docs.html" data-k="文档总览 ">文档总览</a></div><div class="grp"><div class="gt">MVP2 · 增量拆解</div><a class="ln" href="mvp2-scope.html" data-k="范围与 ac spec/mvp2-scope.md">范围与 AC</a><a class="ln" href="mvp2-plan.html" data-k="任务拆解 plans/mvp2-plan.md">任务拆解</a><a class="ln" href="mvp2-migration.html" data-k="迁移与回滚 docs/architecture/mvp2-migration-plan.md">迁移与回滚</a><a class="ln" href="mvp2-boundaries.html" data-k="复杂任务边界 docs/review/mvp2-task-boundaries.md">复杂任务边界</a></div><div class="grp"><div class="gt">MVP1 · 验收资产</div><a class="ln" href="mvp1-acceptance.html" data-k="验收记录 docs/acceptance/mvp1-acceptance.md">验收记录</a><a class="ln" href="mvp1-patch-list.html" data-k="补丁清单 docs/acceptance/mvp1-patch-list.md">补丁清单</a><a class="ln" href="mvp1-badpoints.html" data-k="spec 坏点 docs/acceptance/spec-badpoints.md">Spec 坏点</a><a class="ln" href="mvp1-hallucination.html" data-k="ai 幻觉日志 docs/acceptance/ai-hallucination-log.md">AI 幻觉日志</a><a class="ln" href="mvp1-demo-script.html" data-k="演示脚本 docs/demo/mvp1-demo-script.md">演示脚本</a><a class="ln" href="mvp1-rollback.html" data-k="演示基线回滚 docs/demo/mvp1-rollback.md">演示基线回滚</a><a class="ln" href="mvp1-s4.html" data-k="pr 闭环自查 docs/review/s4-selfcheck.md">PR 闭环自查</a></div><div class="grp"><div class="gt">第 14 周 · 冲刺资产</div><a class="ln" href="t13-execution.html" data-k="迁移执行与门禁 docs/review/t11-migration-execution.md">迁移执行与门禁</a><a class="ln" href="mvp2-regression.html" data-k="回归证据 docs/review/mvp2-regression-evidence.md">回归证据</a><a class="ln" href="pr-crossmodule.html" data-k="跨模块检查 docs/review/pr-mvp2-crossmodule.md">跨模块检查</a></div><div class="grp"><div class="gt">规范与协作</div><a class="ln" href="mvp1-scope.html" data-k="mvp1 全局 ac 表 spec/mvp1-scope.md">MVP1 全局 AC 表</a><a class="ln on" href="claude.html" data-k="协作规则与幻觉黑名单 claude.md">协作规则与幻觉黑名单</a></div></nav>
 </aside>
 <main>
+  <a class="home-m" href="index.html">← 求职首页</a>
   <div class="crumb">规范与协作</div>
-  <div class="src">源文件：<code>CLAUDE.md</code> · 生成时间：2026-12-22 15:50:49 UTC</div>
+  <div class="src">源文件：<code>CLAUDE.md</code> · 生成时间：2026-12-24 16:04:31 UTC</div>
   <h1>CLAUDE.md — Agent 协作规范</h1>
 <p>本文件是本地 AI Agent（Cursor / Claude Code）的入口规范，等同于 <code>agent-rules.md</code>；冲突时以 <code>agent-rules.md</code> 为准。</p>
 <h2>一、每次下发任务的输入三件套</h2>
