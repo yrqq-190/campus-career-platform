@@ -22,7 +22,7 @@ class ReminderScanM6AC2Test {
     @BeforeEach
     void setUp() {
         repository = new InMemoryReminderRepository();
-        referenceNow = OffsetDateTime.now();
+        referenceNow = OffsetDateTime.now().withNano(0);
         Reminder due = new Reminder(
                 "rmd_001", INTERVIEW_ID, ReminderNodeType.M30,
                 referenceNow.minusMinutes(1), null, ReminderStatus.PENDING,
@@ -49,21 +49,25 @@ class ReminderScanM6AC2Test {
     }
 
     @Test
-    @DisplayName("MVP2-M6-2：前两次失败保持 PENDING，第三次失败置 FAILED 并记 REMINDER_SEND_FAILED，不新增行")
+    @DisplayName("MVP2-M6-2：失败置 FAILED，每隔五分钟重试，第三次失败记 REMINDER_SEND_FAILED，不新增行")
     void retriesThreeTimesThenFailed() {
         FakeReminderSender sender = new FakeReminderSender(3);
         ReminderScanService service = new ReminderScanService(repository, sender);
 
-        ReminderScanService.ScanReport first = service.scanDueReminders();
+        ReminderScanService.ScanReport first = service.scanDueReminders(referenceNow);
         assertThat(first.retried()).isEqualTo(1);
-        assertThat(stored().status()).isEqualTo(ReminderStatus.PENDING);
+        assertThat(stored().status()).isEqualTo(ReminderStatus.FAILED);
         assertThat(stored().retryCount()).isEqualTo(1);
 
-        service.scanDueReminders();
-        assertThat(stored().retryCount()).isEqualTo(2);
-        assertThat(stored().status()).isEqualTo(ReminderStatus.PENDING);
+        assertThat(stored().remindAt()).isEqualTo(referenceNow.plusMinutes(5));
+        assertThat(service.scanDueReminders(referenceNow.plusMinutes(5).minusSeconds(1)).scanned()).isZero();
+        assertThat(sender.callCount()).isEqualTo(1);
 
-        ReminderScanService.ScanReport third = service.scanDueReminders();
+        service.scanDueReminders(referenceNow.plusMinutes(5));
+        assertThat(stored().retryCount()).isEqualTo(2);
+        assertThat(stored().status()).isEqualTo(ReminderStatus.FAILED);
+
+        ReminderScanService.ScanReport third = service.scanDueReminders(referenceNow.plusMinutes(10));
         assertThat(third.failed()).isEqualTo(1);
         assertThat(stored().status()).isEqualTo(ReminderStatus.FAILED);
         assertThat(stored().failReason()).isEqualTo("REMINDER_SEND_FAILED");
@@ -72,7 +76,7 @@ class ReminderScanM6AC2Test {
         assertThat(repository.countByInterview(INTERVIEW_ID)).isEqualTo(1);
 
         // FAILED 为终态，后续扫描不再取到
-        ReminderScanService.ScanReport fourth = service.scanDueReminders();
+        ReminderScanService.ScanReport fourth = service.scanDueReminders(referenceNow.plusHours(1));
         assertThat(fourth.scanned()).isZero();
         assertThat(sender.callCount()).isEqualTo(3);
     }

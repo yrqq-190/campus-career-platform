@@ -2,74 +2,82 @@ package com.campus.career.reminder;
 
 import com.campus.career.common.ErrorCode;
 import java.time.OffsetDateTime;
-import java.util.List;
+import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-/**
- * M6 定时扫描与发送业务层（T18b），对应 MVP2-M6-2 / MVP2-M6-3。
- *
- * <p>幂等由存储口径保证：{@link ReminderRepository#findDue} 只取 {@code PENDING} 且到期的行，
- * 成功置 {@code SENT}、取消置 {@code CANCELLED} 后下一轮不再被取到，因此重复扫描不重复发送、
- * 记录始终一条。失败先累加 retryCount 并保持 PENDING（下一个 5 分钟周期继续），
- * 达到 {@link Reminder#MAX_RETRY} 后置 FAILED 并记 REMINDER_SEND_FAILED，只更新状态不新增行。
- */
 @Service
 public class ReminderScanService {
+
+    private static final Logger log = LoggerFactory.getLogger(ReminderScanService.class);
 
     private final ReminderRepository reminderRepository;
     private final ReminderSender reminderSender;
 
-    public ReminderScanService(ReminderRepository reminderRepository,
-                               ReminderSender reminderSender) {
+    public ReminderScanService(ReminderRepository reminderRepository, ReminderSender reminderSender) {
         this.reminderRepository = reminderRepository;
         this.reminderSender = reminderSender;
     }
 
-    /** 单轮扫描结果：扫描到/成功/重试耗尽失败/继续重试的条数。 */
     public record ScanReport(int scanned, int sent, int failed, int retried) {
     }
 
-    /**
-     * 扫描并处理全部到期 PENDING 提醒。
-     *
-     * <p>只捕获 {@link ReminderSendException}（发送通道异常），不吞其它运行时异常。
-     */
-    public ScanReport scanDueReminders() {
-        OffsetDateTime now = OffsetDateTime.now();
-        List<Reminder> due = reminderRepository.findDue(now);
+    private enum Outcome { SENT, EXHAUSTED, RETRY_SCHEDULED }
 
+    public ScanReport scanDueReminders() {
+        return scanDueReminders(OffsetDateTime::now);
+    }
+
+    ScanReport scanDueReminders(OffsetDateTime now) {
+        return scanDueReminders(() -> now);
+    }
+
+    private ScanReport scanDueReminders(Supplier<OffsetDateTime> clock) {
+        OffsetDateTime now = clock.get();
         int sent = 0;
         int failed = 0;
         int retried = 0;
-        for (Reminder reminder : due) {
-            try {
-                reminderSender.send(reminder);
-                reminderRepository.save(new Reminder(
-                        reminder.reminderId(), reminder.interviewId(), reminder.nodeType(),
-                        reminder.remindAt(), now, ReminderStatus.SENT,
-                        reminder.retryCount(), reminder.failReason(), reminder.createdAt()));
+        for (Reminder candidate : reminderRepository.findDue(now)) {
+            Outcome result = reminderRepository.processDue(
+                    candidate, now, reminder -> send(reminder, clock)).orElse(null);
+            if (result == Outcome.SENT) {
                 sent++;
-            } catch (ReminderSendException ex) {
-                int nextRetry = reminder.retryCount() + 1;
-                if (nextRetry >= Reminder.MAX_RETRY) {
-                    // 重试 3 次仍失败：终态 FAILED，记 REMINDER_SEND_FAILED，不新增行
-                    reminderRepository.save(new Reminder(
-                            reminder.reminderId(), reminder.interviewId(), reminder.nodeType(),
-                            reminder.remindAt(), null, ReminderStatus.FAILED,
-                            nextRetry, ErrorCode.REMINDER_SEND_FAILED.name(),
-                            reminder.createdAt()));
-                    failed++;
-                } else {
-                    // 仍在重试窗口：保持 PENDING，retryCount+1，等下一个 5 分钟周期
-                    reminderRepository.save(new Reminder(
-                            reminder.reminderId(), reminder.interviewId(), reminder.nodeType(),
-                            reminder.remindAt(), null, ReminderStatus.PENDING,
-                            nextRetry, ErrorCode.REMINDER_SEND_FAILED.name(),
-                            reminder.createdAt()));
-                    retried++;
-                }
+            } else if (result == Outcome.EXHAUSTED) {
+                failed++;
+            } else if (result == Outcome.RETRY_SCHEDULED) {
+                retried++;
             }
         }
-        return new ScanReport(due.size(), sent, failed, retried);
+        return new ScanReport(sent + failed + retried, sent, failed, retried);
+    }
+
+    private Outcome send(Reminder reminder, Supplier<OffsetDateTime> clock) {
+        try {
+            reminderSender.send(reminder);
+        } catch (ReminderSendException ex) {
+            int attempts = reminder.retryCount() + 1;
+            boolean exhausted = attempts >= Reminder.MAX_RETRY;
+            OffsetDateTime retryAt = clock.get().plusMinutes(Reminder.RETRY_INTERVAL_MINUTES);
+            if (retryAt.getNano() != 0) {
+                retryAt = retryAt.plusSeconds(1).withNano(0);
+            }
+            OffsetDateTime nextAttempt = exhausted
+                    ? reminder.remindAt() : retryAt;
+            String code = exhausted ? ErrorCode.REMINDER_SEND_FAILED.name() : null;
+            reminderRepository.save(new Reminder(
+                    reminder.reminderId(), reminder.interviewId(), reminder.nodeType(),
+                    nextAttempt, null, ReminderStatus.FAILED, attempts, code, reminder.createdAt()));
+            if (exhausted) {
+                log.warn("{} interviewId={} nodeType={}", code, reminder.interviewId(), reminder.nodeType());
+            }
+            return exhausted ? Outcome.EXHAUSTED : Outcome.RETRY_SCHEDULED;
+        }
+
+        reminderRepository.save(new Reminder(
+                reminder.reminderId(), reminder.interviewId(), reminder.nodeType(),
+                reminder.remindAt(), clock.get(), ReminderStatus.SENT, reminder.retryCount(), null,
+                reminder.createdAt()));
+        return Outcome.SENT;
     }
 }

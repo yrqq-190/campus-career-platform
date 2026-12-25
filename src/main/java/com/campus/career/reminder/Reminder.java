@@ -20,9 +20,15 @@ public record Reminder(
         String failReason,
         OffsetDateTime createdAt) {
 
-    /** 重试上限，spec/module-06 AC-6：最多重试 3 次。 */
+    /** MVP2 §5 以累计发送失败 3 次为终止条件。 */
     public static final int MAX_RETRY = 3;
 
-    /** 重试间隔 5 分钟，由调度周期承载。 */
+    /** 两次发送尝试之间至少等待 5 分钟。 */
     public static final int RETRY_INTERVAL_MINUTES = 5;
+
+    boolean isDue(OffsetDateTime now) {
+        boolean eligible = status == ReminderStatus.PENDING
+                || (status == ReminderStatus.FAILED && retryCount < MAX_RETRY);
+        return eligible && !remindAt.isAfter(now);
+    }
 }
