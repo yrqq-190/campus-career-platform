@@ -24,7 +24,7 @@ function saveIdentity(): void {
       </template>
 
       <ElAlert
-        title="简历档案 / 求职画像 / 推荐岗位三页已接真实接口；面试提醒、投递记录、面经广场、数据看板四页的后端尚未实现，页面标注为演示数据。"
+        title="简历档案 / 求职画像 / 推荐岗位 / 数据看板四页已接真实接口；面试提醒、投递记录、面经广场三页仍标注为演示数据。"
         type="info"
         :closable="false"
         show-icon
