@@ -1,31 +1,55 @@
 <script setup lang="ts">
-import { ElCard, ElProgress } from 'element-plus'
+import { ElButton, ElCard, ElEmpty, ElTag } from 'element-plus'
 import { computed } from 'vue'
 
-import DemoNotice from '@/components/DemoNotice.vue'
-import { demoApplications, summarizeApplications } from '@/mock/demo'
+import { getDashboard } from '@/api/dashboard'
+import StateNotice from '@/components/StateNotice.vue'
+import { useRequest } from '@/composables/useRequest'
+import type { DashboardSectionView } from '@/api/dashboard'
 
 /**
- * 数据看板（MVP2-FE-1 路由 /dashboard，MVP2-FE-4 演示数据标注）。
+ * 数据看板（MVP2-FE-1 路由 /dashboard）：T19 落地后改接 GET /api/v1/dashboard 真数据，
+ * 不再挂「演示数据」角标（第 14 周分工 12-25 收尾清单第 2 项）。
  *
- * T19 的聚合接口未落地。这里所有数字都由 summarizeApplications 从 demoApplications 现算：
- * 总数、各状态条数、占比都来自同一份明细，改明细后汇总自动跟着变，
- * 不会出现「手写的汇总和列表明细对不上」这种一眼假的情况。
+ * 四分区状态由后端按数据源分别给出：OK / EMPTY / FAILED；FAILED 带 retryable=true，
+ * 页面提供重试入口，不把空态与失败态混为一谈，也不编造兜底数字。
  */
-const summary = computed(() => summarizeApplications(demoApplications))
+const { data, error, loading, run } = useRequest(getDashboard)
 
-const cards = computed(() => [
-  { label: '投递总数', value: summary.value.total, hint: '全部投递记录' },
-  { label: '进行中', value: summary.value.active, hint: '已投递 / 已查看 / 已约面' },
-  { label: '已约面', value: summary.value.interviewing, hint: '当前处于面试环节' },
-  { label: '已结束', value: summary.value.closed, hint: '终态，不再流转' },
-])
+const sections = computed(() => data.value?.sections ?? [])
+const renderedAt = computed(() => data.value?.renderedAt ?? '')
 
-/** 结束占比按「已结束 / 投递总数」算，分母为 0 时给 0 而不是 NaN。 */
-const closedRate = computed(() => {
-  const total = summary.value.total
-  return total === 0 ? 0 : Number(((summary.value.closed / total) * 100).toFixed(1))
-})
+function statusType(status: string): 'success' | 'info' | 'danger' {
+  if (status === 'OK') return 'success'
+  if (status === 'FAILED') return 'danger'
+  return 'info'
+}
+
+function summaryLines(section: DashboardSectionView): string[] {
+  const d = section.data
+  if (!d) return []
+  if (section.section === 'applications') {
+    const funnel = d.funnel as Record<string, number> | undefined
+    const highlights = d.highlights as string[] | undefined
+    const lines: string[] = funnel
+      ? [`已投递 ${funnel.applied ?? 0} · 已查看 ${funnel.viewed ?? 0} · 约面中 ${funnel.interviewing ?? 0} · 已结束 ${funnel.closed ?? 0}`]
+      : []
+    return highlights ? [...lines, ...highlights] : lines
+  }
+  if (section.section === 'profile') {
+    const profile = d.profile as { directions?: { name: string }[] } | null
+    const lines: string[] = []
+    if (d.resumeStatus) lines.push(`简历状态：${String(d.resumeStatus)}`)
+    if (profile?.directions?.length) {
+      lines.push(`推荐方向：${profile.directions.map((item) => item.name).join('、')}`)
+    }
+    return lines
+  }
+  if (section.section === 'reviews') {
+    return [`已收录面经 ${String(d.count ?? 0)} 条`]
+  }
+  return [`记录数：${String(d.count ?? 0)}`]
+}
 </script>
 
 <template>
@@ -34,64 +58,79 @@ const closedRate = computed(() => {
       <div class="page-head-text">
         <h2>数据看板</h2>
         <p class="page-sub">
-          投递、面试、面经与提醒的分区聚合。看板按分区返回，单分区失败不影响其他分区；
-          数字由投递明细现算，口径与投递记录页保持一致。
+          数据来自 <code>GET /api/v1/dashboard</code>，按求职画像、意向清单、面试安排、复盘记录四个分区聚合；
+          单分区为空或加载失败不影响其他分区。
+          <span v-if="renderedAt">聚合时间：{{ renderedAt }}</span>
         </p>
       </div>
+      <ElButton
+        size="small"
+        :loading="loading"
+        @click="run"
+      >
+        重新拉取
+      </ElButton>
     </header>
 
-    <DemoNotice :endpoints="['GET /api/v1/dashboard', 'GET /api/v1/dashboard/sections/{section}']" />
-
-    <div class="stat-grid">
-      <ElCard
-        v-for="card in cards"
-        :key="card.label"
-        shadow="never"
-        class="stat-card"
-      >
-        <p class="stat-label">
-          {{ card.label }}
-        </p>
-        <p class="stat-value">
-          {{ card.value }}
-        </p>
-        <p class="stat-hint">
-          {{ card.hint }}
-        </p>
-      </ElCard>
-    </div>
-
-    <ElCard
-      shadow="never"
-      class="section-card"
+    <StateNotice
+      :loading="loading"
+      :error="error"
+      :empty="sections.length === 0"
+      empty-title="看板暂未返回分区"
+      empty-desc="后端返回了空分区列表，请稍后重新拉取。"
+      @retry="run"
     >
-      <template #header>
-        <div class="card-head">
-          <span class="card-title">状态分布</span>
-          <span class="count">已结束占比 {{ closedRate }}%</span>
-        </div>
-      </template>
-
-      <div class="dist-list">
-        <div
-          v-for="item in summary.byStatus"
-          :key="item.status"
-          class="dist-row"
+      <div class="section-grid">
+        <ElCard
+          v-for="section in sections"
+          :key="section.section"
+          shadow="never"
+          class="section-card"
         >
-          <span class="dist-label">{{ item.label }}</span>
-          <ElProgress
-            :percentage="item.percent"
-            :stroke-width="12"
-            class="dist-bar"
-          />
-          <span class="dist-value">{{ item.count }} 条 · {{ item.percent }}%</span>
-        </div>
-      </div>
+          <template #header>
+            <div class="card-head">
+              <span class="card-title">{{ section.title }}</span>
+              <ElTag :type="statusType(section.status)">
+                {{ section.status }}
+              </ElTag>
+            </div>
+          </template>
 
-      <p class="footnote">
-        统计基于 {{ summary.total }} 条演示数据现算，不代表任何真实投递情况。
-      </p>
-    </ElCard>
+          <ElEmpty
+            v-if="section.status === 'EMPTY'"
+            description="该分区暂无数据"
+            :image-size="60"
+          />
+
+          <div
+            v-else-if="section.status === 'FAILED'"
+            class="failed-block"
+          >
+            <p>该分区源数据加载失败，其余分区不受影响。</p>
+            <ElButton
+              v-if="section.retryable"
+              size="small"
+              @click="run"
+            >
+              重试
+            </ElButton>
+          </div>
+
+          <div
+            v-else
+            class="lines"
+          >
+            <p
+              v-for="line in summaryLines(section)"
+              :key="line"
+              class="line"
+            >
+              {{ line }}
+            </p>
+          </div>
+        </ElCard>
+      </div>
+    </StateNotice>
   </section>
 </template>
 
@@ -100,6 +139,12 @@ const closedRate = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
 .page-head h2 {
   margin: 0 0 6px;
@@ -112,27 +157,10 @@ const closedRate = computed(() => {
   color: #909399;
   line-height: 1.7;
 }
-.stat-grid {
+.section-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 14px;
-}
-.stat-label {
-  margin: 0;
-  font-size: 13px;
-  color: #909399;
-}
-.stat-value {
-  margin: 6px 0 4px;
-  font-size: 30px;
-  font-weight: 600;
-  color: #1f2d3d;
-  line-height: 1.1;
-}
-.stat-hint {
-  margin: 0;
-  font-size: 12px;
-  color: #c0c4cc;
 }
 .card-head {
   display: flex;
@@ -143,37 +171,23 @@ const closedRate = computed(() => {
 .card-title {
   font-weight: 600;
 }
-.count {
+.failed-block {
   font-size: 13px;
-  font-weight: 400;
-  color: #909399;
+  color: #606266;
+  line-height: 1.8;
 }
-.dist-list {
+.failed-block p {
+  margin: 0 0 8px;
+}
+.lines {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 6px;
 }
-.dist-row {
-  display: grid;
-  grid-template-columns: 68px 1fr 96px;
-  align-items: center;
-  gap: 14px;
-}
-.dist-label {
-  font-size: 14px;
-  color: #606266;
-}
-.dist-bar {
+.line {
   margin: 0;
-}
-.dist-value {
   font-size: 13px;
-  color: #909399;
-  text-align: right;
-}
-.footnote {
-  margin: 16px 0 0;
-  font-size: 12px;
-  color: #909399;
+  color: #606266;
+  line-height: 1.7;
 }
 </style>
