@@ -50,7 +50,7 @@ footer{margin-top:60px;padding-top:16px;border-top:1px solid var(--line);color:v
 <main>
   <a class="home-m" href="index.html">← 求职首页</a>
   <div class="crumb">MVP2 · 增量拆解</div>
-  <div class="src">源文件：<code>docs/architecture/mvp2-migration-plan.md</code> · 生成时间：2026-12-28 04:44:18 UTC</div>
+  <div class="src">源文件：<code>docs/architecture/mvp2-migration-plan.md</code> · 生成时间：2026-12-28 07:28:09 UTC</div>
   <h1>MVP2 数据库迁移计划（M4 / M6 / M7 / M8）</h1>
 <blockquote>主笔：赵蔚 · 第 13 周 D2（2026-12-18） 锚点：<code>main</code> @ <code>d35c059142f4be021c99e714a9a2d8e389d11a28</code>（2026-12-17 15:42:38 +0000） 上游依据：<code>docs/architecture/T13-数据库增量变更清单-赵蔚.md</code> + <code>spec/mvp2-scope.md</code> + 陈雪 2026-12-18 裁定（D-4 / D-5 / D-6 / D-7）与最终定稿（<code>interview_note</code> 唯一键替换），错误码数量按 <code>spec/mvp2-scope.md</code> @ <code>e6d62c8</code> 校准为 8 个 本文范围：<strong>§1 变更项、§2 迁移步骤（D2 交付）+ §3 回滚脚本、§4 旧数据兼容、§5 MVP1 回归清单（D3 补齐）</strong>。 本文只写计划，<strong>不执行任何 DDL，不改 <code>db/schema.sql</code>，不改 <code>src/</code></strong>。</blockquote>
 <h2>目录</h2>
