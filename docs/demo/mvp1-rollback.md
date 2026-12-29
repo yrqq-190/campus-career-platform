@@ -146,8 +146,8 @@ curl -s -o /dev/null -w "%{http_code}\n" \
 
 | 层 | 命令 | 实测状态 | 耗时 | 演示当天可当场跑 |
 |---|---|---|---|---|
-| A 代码回滚 | `git fetch --tags && git reset --hard mvp1-demo` | 通过（HEAD 回到 `266b2637`，脏行 0） | ~2 s | 是 |
-| B 前端重建 | `cd frontend && npm ci && npm run build` | 通过（217 包，构建 9.74 s，dist 8 文件） | ~1 min 10 s | 是 |
+| A 代码回滚 | `git fetch --tags && git reset --hard mvp1-demo` | 通过（HEAD 回到 `266b2637`，脏行 0） | ≈ 2 s | 是 |
+| B 前端重建 | `cd frontend && npm ci && npm run build` | 通过（217 包，构建 9.74 s，dist 8 文件） | ≈ 1 min 10 s | 是 |
 | C 数据重置 | `mysql … < db/seed.sql` | 未跑（本机无 MySQL）；默认 profile 不需要 | — | 验收机有 MySQL 时可 |
 | D 环境重建 | `mvn -B spring-boot:run` | 本机未跑（JDK 1.8、无 Maven）；**12-06 验收机实证成功**（监听 8080，上传返回 201） | 首次需下载依赖 | 是（验收机 JDK 17 + Maven） |
 
