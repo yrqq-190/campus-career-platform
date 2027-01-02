@@ -219,6 +219,24 @@ class MybatisProfileRepositoryTest {
                 .isInstanceOf(SkillGapView.class);
     }
 
+    @Test
+    @DisplayName("find：skill_missing 被驱动映射成 Boolean 时也能还原，不抛 NumberFormatException")
+    void findAcceptsBooleanSkillMissingColumn() {
+        when(directory.findInternalId(EXTERNAL_ID)).thenReturn(Optional.of(INTERNAL_ID));
+        when(mapper.findByStudentId(INTERNAL_ID))
+                .thenReturn(rowWithFlag(Boolean.FALSE,
+                        "[{\"skill\":\"Redis\",\"reason\":\"岗位普遍要求缓存经验\"}]"))
+                .thenReturn(rowWithFlag(Boolean.TRUE,
+                        "{\"status\":\"PROFILE_SKILL_MISSING\"}"));
+
+        ProfileView normal = repository.find(EXTERNAL_ID).orElseThrow();
+        assertThat((List<?>) normal.skillGaps()).singleElement()
+                .isInstanceOf(SkillGapView.class);
+
+        ProfileView degraded = repository.find(EXTERNAL_ID).orElseThrow();
+        assertThat(degraded.skillGaps()).isInstanceOf(SkillGapMissing.class);
+    }
+
     @SuppressWarnings("unchecked")
     private Map<String, Object> captureRow() {
         ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
@@ -233,6 +251,17 @@ class MybatisProfileRepositoryTest {
         row.put("recommend_dirs", recommendDirs);
         row.put("intent_cities", intentCities);
         row.put("expected_industry", expectedIndustry);
+        row.put("skill_gaps", skillGaps);
+        row.put("skill_missing", skillMissing);
+        return row;
+    }
+
+    private Map<String, Object> rowWithFlag(Object skillMissing, String skillGaps) {
+        Map<String, Object> row = new HashMap<>();
+        row.put("student_id", INTERNAL_ID);
+        row.put("recommend_dirs", "[]");
+        row.put("intent_cities", "[]");
+        row.put("expected_industry", "[]");
         row.put("skill_gaps", skillGaps);
         row.put("skill_missing", skillMissing);
         return row;

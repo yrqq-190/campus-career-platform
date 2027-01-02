@@ -160,7 +160,18 @@ public class MybatisProfileRepository implements ProfileRepository {
         }
     }
 
+    /**
+     * 把 JDBC 取回的列值转成 0/1。
+     *
+     * <p>{@code skill_missing}、{@code is_demo} 这类 {@code TINYINT(1)} 列，MySQL Connector/J
+     * 默认按 {@code tinyInt1isBit=true} 映射成 {@link Boolean}，不是 {@link Number}；
+     * 直接 {@code Integer.parseInt("false")} 会抛 {@link NumberFormatException}。真库联调时
+     * 就是在这里 500 的，所以先把 Boolean 单独认掉。
+     */
     private int asInt(Object value) {
+        if (value instanceof Boolean flag) {
+            return flag ? 1 : 0;
+        }
         if (value instanceof Number number) {
             return number.intValue();
         }
